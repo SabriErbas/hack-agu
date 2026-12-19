@@ -20,8 +20,9 @@ plan deposunda [`gorevler/`](https://github.com/SabriErbas/hack-agu_plan/tree/ma
 | `node/` | Doğrulayıcı (doğrulama + FedAvg), worker (dürüst / `--cheat` / `--lazy`), blob deposu, CLI |
 | `web/` | Dashboard: her şeyi kontratın view fonksiyonlarından okur |
 | Yerel prova | Hardhat düğümünde 6 tur: val loss 4,33 → 1,80; hileci 1. turda slash; ödüller çekildi |
+| Monad testnet | Üç dizüstüyle 6 turluk prova (iş #3): val loss 4,33 → 1,81; hileci 1. turda slash; `claimTimeout` doğrulandı (iş #2) |
 
-Monad testnet'te henüz koşulmadı: ilk iş bunu yapmak.
+Canlı dashboard: https://dgpu-hack-1b82.vercel.app · Zincir metrikleri ve tx listesi: [`docs/zincir.md`](docs/zincir.md).
 
 ## Mimari
 

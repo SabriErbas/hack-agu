@@ -10,7 +10,7 @@ kendisiyle karşılaştırın ve farkı buraya yazın.
 |---|---|---|
 | `title` | Proje adı | Önceki gönderimlerde 80 karaktere kadar ad var |
 | `description` | Kartın tamamı | Tek açıklama alanı; ayrı "kısa açıklama" yok. Önceki gönderimlerde 107 ile 3.395 karakter arası metin var, sınır görülmedi. Kart önizlemesi ilk ~150 karakteri gösteriyor: ilk cümle vaat olsun. Kontrat adresi buraya yazılıyor (ayrı alan yok). |
-| `team_members` | Ekip adları | Virgülle: "Sabri Erbaş, Şule Aydın, Bertan …" |
+| `team_members` | Ekip adları | Virgülle: "Sabri Erbaş, Şule Aydın, Bertan Kuzeyli" |
 | `github_url` | **CODE** düğmesi | `https://github.com/sabrierbas/hack-agu` |
 | `demo_url` | **LIVE** düğmesi | Vercel dashboard URL'si (G-15) |
 | `tweet_url` | **DEMO** düğmesi | **Video buraya gidiyor:** önceki ekipler videoyu X'te (Twitter) paylaşıp tweet linkini vermiş. YouTube (liste dışı) linki de büyük ihtimalle kabul edilir; formda kontrol edin. |
@@ -118,7 +118,7 @@ Neden zincir: Ödül baştan emanette. Kesilen teminat iş verene değil yakıl�
 
 Neden Monad: Her katılım, her güncelleme ve her tur kapanışı ayrı bir tx. Testnetteki 6 turluk provada 27 tx, ortalama 1,01 sn onay; bir tur eğitim dahil ortalama 14 sn sürdü, 0,557 MON gas tuttu. Ethereum L1'de her tur dakikalarca beklerdi.
 
-Bugün Monad testnet'te çalışan: kontrat (doğrulanmış), üç dizüstüyle 8 turluk gerçek koşu, hilecinin zincirde yakalanıp teminatının yanması, canlı dashboard.
+Bugün Monad testnet'te çalışan: kontrat (doğrulanmış), üç dizüstüyle gerçek koşu (provada 6 tur), hilecinin zincirde yakalanıp teminatının yanması, canlı dashboard.
 
 Dürüst sınırlar: doğrulayıcı şimdilik iş verenin kendisi; doğrulama seti gerçekten gizli değil; ağırlıklar tek sunucuda. Yol haritası: doğrulama setinin sonda açıklanması, çok doğrulayıcılı komite, IPFS.
 
