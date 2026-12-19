@@ -67,16 +67,16 @@ Koordinasyon her turda zincirde: katılım, her worker'ın güncellemesi, tur ka
 - Hızlı blok ve kesinlik sayesinde tur, eğitimi bekletmeden dakikalar içinde kapanıyor.
   Ethereum L1'de (12 sn blok, ~13 dk kesinlik) her tur dakikalarca beklerdi.
 - Canlı ilerleme bile zincire yazılabiliyor (`reportProgress`, her 50 adımda bir).
-- Ücret düşük: bir demo koşusu toplam [SABRİ: … MON] tuttu.
+- Ücret düşük: 6 turluk prova koşusu (27 tx) toplam 0,557 MON gas tuttu (testnet MON'u).
 
-Ölçülen sayılar (Sabri'nin `docs/zincir.md`'sinden doldurulacak):
+Ölçülen sayılar (kaynak: `docs/zincir.md`; final sütunu 15:45 koşusundan sonra dolacak):
 
-| | Değer |
-|---|---|
-| 8 turluk koşudaki tx sayısı | [SABRİ] |
-| Ortalama onay süresi (gönderimden makbuza) | [SABRİ] |
-| Bir turun zincirdeki kapanış süresi | [SABRİ] |
-| Toplam gas / MON | [SABRİ] |
+| | Prova (iş #3, 6 tur) | 8 turluk final |
+|---|---|---|
+| Koşudaki tx sayısı | 27 | [bekliyor] |
+| Ortalama onay süresi (gönderimden makbuza) | 1,01 sn | [bekliyor] |
+| Bir turun zincirdeki kapanış süresi (eğitim dahil) | 11–22 sn, ort. 14 sn | [bekliyor] |
+| Toplam gas / MON | 5.459.365 gas / 0,557 MON | [bekliyor] |
 
 ## Dürüst sınırlar ve yol haritası
 
@@ -116,13 +116,13 @@ Nasıl çalışır: İş veren ödülü ve kendi teminatını kontrata kilitler,
 
 Neden zincir: Ödül baştan emanette. Kesilen teminat iş verene değil yakılır, tur bütçesi sabittir; kimse reddederek para kazanamaz. Her turun model hash'i zincirde: değiştirilemez bir model soy ağacı. İş veren turu kapatmadan kaybolursa zaman aşımıyla kalan ödül ve teminatı worker'lara geçer.
 
-Neden Monad: Her katılım, her güncelleme ve her tur kapanışı ayrı bir tx. Testnette [SABRİ: N] tx, ortalama [SABRİ: X sn] onay; 8 tur [SABRİ: Y dk] sürdü. Ethereum L1'de her tur dakikalarca beklerdi.
+Neden Monad: Her katılım, her güncelleme ve her tur kapanışı ayrı bir tx. Testnetteki 6 turluk provada 27 tx, ortalama 1,01 sn onay; bir tur eğitim dahil ortalama 14 sn sürdü, 0,557 MON gas tuttu. Ethereum L1'de her tur dakikalarca beklerdi.
 
 Bugün Monad testnet'te çalışan: kontrat (doğrulanmış), üç dizüstüyle 8 turluk gerçek koşu, hilecinin zincirde yakalanıp teminatının yanması, canlı dashboard.
 
 Dürüst sınırlar: doğrulayıcı şimdilik iş verenin kendisi; doğrulama seti gerçekten gizli değil; ağırlıklar tek sunucuda. Yol haritası: doğrulama setinin sonda açıklanması, çok doğrulayıcılı komite, IPFS.
 
-Kontrat (Monad testnet): [SABRİ: 0x…]
+Kontrat (Monad testnet): 0xAf04982694a877107E07FF7b3FE89A1FD5bE7115
 Monad Blitz Kayseri'de, 19 Aralık 2026'da yazıldı.
 
 ## Topluluk oyu metni
