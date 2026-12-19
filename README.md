@@ -45,7 +45,7 @@ Tur bütçesi kabul edilenlere bölünür, kimse kabul edilmezse yakılır.
 python3 -m venv .venv && source .venv/bin/activate
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
-cp .env.example .env
+cp -n .env.example .env    # -n: var olan .env'nin (ve içindeki anahtarın) üzerine yazmaz
 ```
 
 Kontrat için Foundry (forge ≥ 1.8.0). forge-std bir git submodule'üdür:

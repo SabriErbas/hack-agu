@@ -10,7 +10,7 @@ Puanın %20'si topluluk oyu, %8'i sunum. 90 saniyelik video ve dürüst pitch ay
 
 ## [ ] 1. Kurulum ve gönderim formunu tanıma (13:50)
 
-1. README'deki "Kurulum" adımları, ardından `cp .env.example .env`.
+1. README'deki "Kurulum" adımları, ardından `cp -n .env.example .env` (`-n`: var olan `.env`'nin üzerine yazmaz).
 2. `python node/cli.py new-wallet` çalıştır. Anahtarı `.env`'ye `PRIVATE_KEY` olarak yaz, **yalnızca adresi** Sabri'ye ver.
 3. blitz.devnads.com'daki gönderim formuna bak:
    - Hangi alanlar var? (repo, kontrat adresi, video linki, açıklama, görsel…)

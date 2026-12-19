@@ -3,6 +3,8 @@
 Kalan iş üç kişiye bölündü. Her kişi kendi dosyasını Claude Code'a verir:
 [`SABRI.md`](SABRI.md), [`SULE.md`](SULE.md), [`BERTAN.md`](BERTAN.md). Bu dosyadaki kurallar ve saatler üçü için de geçerli.
 
+Bu klasör iki depoda da aynıdır: `hack-agu/gorevler/` ve `hack-agu_plan/gorevler/`. Claude Code kod deposunda (`hack-agu`) çalıştırılır.
+
 ## Claude Code'a nasıl verilir
 
 ```bash
@@ -23,7 +25,7 @@ claude
 İş veren ödülü ve teminatını Monad'daki kontrata kilitler. Tanıdıkların bilgisayarları teminat yatırıp küçük
 bir dil modelini turlar halinde eğitir. Her güncellemenin hash'i, loss'u ve kabul/ret kararı zincire yazılır.
 Hileci teminatını kaybeder; iş veren kaçarsa kalan ödül ve teminatı worker'lara geçer.
-Ayrıntı: [`README.md`](../README.md); mimari ve gerekçeler: [`docs/plan.html`](../docs/plan.html).
+Ayrıntı: [`README.md`](https://github.com/SabriErbas/hack-agu/blob/main/README.md); mimari ve gerekçeler: [`docs/plan.html`](https://github.com/SabriErbas/hack-agu/blob/main/docs/plan.html).
 
 13:20 itibarıyla:
 

@@ -8,7 +8,13 @@
 - **Kritik yol sende:** kontrat 14:15'te testnet'te olmazsa kimse testnet'te deneme yapamaz.
 - Makinende Foundry 1.11.0 kurulu (`~/.foundry/bin`). Yeni terminalde bulunmazsa PATH'e ekle.
 
-Pulse iskeleti main'den kaldırıldı (git geçmişinde duruyor). `foundry.toml` artık solc 0.8.28 + cancun kullanıyor. OpenZeppelin submodule'ü çıkarıldı; İmece onu kullanmıyor.
+Pulse iskeleti main'den kaldırıldı (git geçmişinde duruyor):
+
+- `Makefile` ve `scripts/` artık yok; `make check` / `make deploy` çalışmaz. Yerlerine `python node/cli.py ...` komutları geldi.
+- `foundry.toml` artık solc 0.8.28 + cancun kullanıyor.
+- OpenZeppelin submodule'ü çıkarıldı; İmece onu kullanmıyor.
+
+Plan deposundaki `gunluk/2026-12-19/SABRI-YAPILACAKLAR.md`'nin yerini bu dosya aldı.
 
 ## [ ] 1. Kurulum ve testler (13:50)
 
@@ -18,16 +24,18 @@ cd contracts && forge build && forge test -vv && cd ..
 python3 -m venv .venv && source .venv/bin/activate
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
-cp .env.example .env
+cp -n .env.example .env.yeni    # mevcut .env'nin ÜZERİNE YAZMA: içinde cüzdan anahtarın var
 ```
+
+Mevcut `~/Masaüstü/hack-agu/.env` dosyanı koru. `.env.yeni`'deki eksik satırları (`EXPLORER`, `BLOB_URL`, `LOCAL_STEPS`, `TORCH_THREADS`…) ona elle ekle, sonra `.env.yeni`'yi sil.
 
 **Kabul:** 8 test geçiyor ve `python node/cli.py --help` çalışıyor.
 
 ## [ ] 2. G-03 Cüzdanlar ve MON (14:00)
 
-1. `python node/cli.py new-wallet` komutunu iki kez çalıştır:
-   - biri `PRIVATE_KEY` olur (deploy ve W1),
-   - diğeri `CHEATER_KEY` olur (hileci).
+1. Cüzdanlar:
+   - **`PRIVATE_KEY` (deploy ve W1):** zaten var olan cüzdanın kalır (`0x89fe…8ECD`, anahtarı `.env`'de).
+   - **`CHEATER_KEY` (hileci):** `python node/cli.py new-wallet` ile yeni bir cüzdan aç.
 
    Anahtarlar yalnızca `.env`'ye yazılır.
 2. Bertan'dan (iş veren, makine A) ve Şule'den (W2, makine C) yalnızca adreslerini al.

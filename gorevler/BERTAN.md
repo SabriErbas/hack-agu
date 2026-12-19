@@ -12,7 +12,7 @@ Sabri'nin deploy'u gelince (`git pull` sonrası `shared/deployment.json`'da adre
 
 ## [ ] 1. A makinesi ve ağ (13:50)
 
-1. README'deki "Kurulum" adımları, ardından `cp .env.example .env`.
+1. README'deki "Kurulum" adımları, ardından `cp -n .env.example .env` (`-n`: var olan `.env`'nin üzerine yazmaz).
 2. `python node/cli.py new-wallet` çalıştır. Anahtarı `.env`'ye `PRIVATE_KEY` olarak yaz (iş veren). Adresi Sabri'ye ver.
 3. `python node/prepare_data.py shakespeare` çalıştır. Bu komut `val.txt`'yi de üretir; `val.txt` gitignore'da, yalnızca sende kalır. `sha256sum data/train.txt` sonucu `c70e13e67ecd015c…6332a3b7` olmalı (zincire yazılacak hash). Değişirse `git checkout data/train.txt`.
 4. `python node/blobstore.py` çalıştır. B ve C'den `curl http://<A'nın IP'si>:8000/config` ile erişimi dene. Erişilmiyorsa:
