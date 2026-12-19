@@ -15,25 +15,51 @@ const WST = ['None', 'Active', 'Slashed'];
 const SUB = ['None', 'Submitted', 'Accepted', 'Rejected'];
 const SUB_TR = { None: 'bekleniyor', Submitted: 'gönderdi', Accepted: 'KABUL', Rejected: 'RET' };
 
-const cfg = await fetch('/config').then((r) => r.json());
+const POLL_MS = 2000;
 const q = new URLSearchParams(location.search);
-const jobId = BigInt(q.get('job') || cfg.jobId || 1);
-const contract = q.get('contract') || cfg.contract;
-const explorer = String(cfg.explorer || '').replace(/\/$/, '');
-const abi = await fetch('/abi').then((r) => r.json());
-const chain = defineChain({
-  id: cfg.chainId, name: 'Monad', nativeCurrency: { name: 'MON', symbol: 'MON', decimals: 18 },
-  rpcUrls: { default: { http: [cfg.rpc] } },
-});
-const client = createPublicClient({ chain, transport: http(cfg.rpc) });
-const read = (functionName, args = []) => client.readContract({ address: contract, abi, functionName, args });
+const getJson = async (url) => {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url} okunamadı (${r.status})`);
+  return r.json();
+};
+
+// Worker adları: web/names.json ({"0xadres": "Ad"}) ve/veya ?names=0xabc:Ad,0xdef:Ad2
+// Adres başı (ör. 0xabc) yeterli; küçük/büyük harf fark etmez.
+let names = [];
+async function loadNames() {
+  const pairs = [];
+  try { Object.entries(await getJson('names.json')).forEach(([a, n]) => pairs.push([a, n])); } catch { /* dosya yoksa sorun değil */ }
+  for (const part of (q.get('names') || '').split(',')) {
+    const i = part.indexOf(':');
+    if (i > 0) pairs.push([part.slice(0, i).trim(), part.slice(i + 1).trim()]);
+  }
+  names = pairs.filter(([a, n]) => a && n).map(([a, n]) => [a.toLowerCase(), n]);
+}
+const nameOf = (addr) => names.find(([a]) => addr.toLowerCase().startsWith(a))?.[1];
+
+let cfg, jobId, contract, explorer, client, read;
+async function init() {
+  cfg = await getJson('/config');
+  const abi = await getJson('/abi');
+  jobId = BigInt(q.get('job') || cfg.jobId || 1);
+  contract = q.get('contract') || cfg.contract;
+  explorer = String(cfg.explorer || '').replace(/\/$/, '');
+  if (!contract) throw new Error('Kontrat adresi yok: .env CONTRACT ya da shared/deployment.json');
+  const chain = defineChain({
+    id: cfg.chainId, name: 'Monad', nativeCurrency: { name: 'MON', symbol: 'MON', decimals: 18 },
+    rpcUrls: { default: { http: [cfg.rpc] } },
+  });
+  client = createPublicClient({ chain, transport: http(cfg.rpc) });
+  read = (functionName, args = []) => client.readContract({ address: contract, abi, functionName, args });
+  await loadNames();
+}
 
 async function load() {
   const [job, [addrs, infos], rounds, burned, block] = await Promise.all([
     read('getJob', [jobId]), read('getWorkers', [jobId]), read('getRounds', [jobId]), read('totalBurned'), client.getBlock(),
   ]);
   const cur = Number(job.currentRound);
-  const workers = addrs.map((a, i) => ({ address: a, label: `W${i + 1}`, ...infos[i] }));
+  const workers = addrs.map((a, i) => ({ address: a, label: nameOf(a) || `W${i + 1}`, ...infos[i] }));
   let subs = [];
   if (cur > 0) {
     const [sa, ss] = await read('getSubmissions', [jobId, cur]);
@@ -76,11 +102,31 @@ function diff(p, s) {
   s.rounds.forEach((r, i) => {
     if (r.finalized && !p.rounds[i]?.finalized) {
       event(`Tur ${i + 1} kapandı: doğrulama loss'u ${loss(r.valLoss)}, ${acc(s.workers) - acc(p.workers)} güncelleme kabul edildi`, 'good');
+      unrewarded(i + 1, label);
     }
   });
   if (p.status !== s.status) {
     const extra = s.status === 'Finished' ? `; final model ${hshort(s.job.finalModelHash)}` : '';
     event(`İş durumu: ${JOB_TR[s.status]}${extra}`, s.status === 'Abandoned' ? 'bad' : 'good');
+  }
+}
+
+// Tur kapandığında hâlâ "Submitted" kalan gönderimler değerlendirilmeden kaldı: ödül almadılar.
+// Her tur için bir kez okunur.
+const checkedRounds = new Set();
+async function unrewarded(round, label) {
+  if (checkedRounds.has(round)) return;
+  checkedRounds.add(round);
+  try {
+    const [sa, ss] = await read('getSubmissions', [jobId, BigInt(round)]);
+    sa.forEach((a, i) => {
+      if (SUB[ss[i].status] !== 'Submitted') return;
+      event(`${label[a] || short(a)} tur ${round} gönderimi (loss ${loss(ss[i].trainLoss)}) değerlendirilmeden kaldı: ödülsüz`, 'muted');
+    });
+    if (prev) render(prev);
+  } catch (e) {
+    checkedRounds.delete(round);
+    console.error(e);
   }
 }
 
@@ -149,14 +195,15 @@ function render(s) {
       + `<td class="mono">${sb && ss !== 'None' ? loss(sb.trainLoss) : '–'}</td>`
       + `<td>${w.accepted} / ${w.rejected}</td><td>${mon(w.earned)}</td>`
       + `<td class="mono">${w.lastStep ? `${loss(w.lastLoss)} @${w.lastStep}` : '–'}</td></tr>`;
-  }).join('') || '<tr><td colspan="7">Henüz worker yok</td></tr>';
+  }).join('') || '<tr><td colspan="7" class="empty">Henüz worker katılmadı</td></tr>';
 
   const items = rounds.map((r, i) => `<div class="r"><div class="n">${i + 1}</div><div>`
     + `<div class="h mono">başlangıç modeli ${hshort(r.globalHash)} · ${r.finalized ? `val loss ${loss(r.valLoss)}` : 'sürüyor…'}</div>`
     + `${r.finalized && r.sample ? `<div class="s">“${esc(r.sample)}”</div>` : ''}</div></div>`).reverse();
   if (status === 'Finished') items.unshift(`<div class="r"><div class="n">✓</div><div><div class="h mono">final model ${hshort(job.finalModelHash)}</div></div></div>`);
-  $('rounds').innerHTML = items.join('') || '<div class="h">İş başlayınca turlar burada görünecek</div>';
-  $('feed').innerHTML = feed.map((f) => `<div class="${f.cls}"><time>${f.t}</time>${esc(f.text)}</div>`).join('');
+  $('rounds').innerHTML = items.join('') || '<div class="empty">İş başlayınca turlar burada görünecek</div>';
+  $('feed').innerHTML = feed.map((f) => `<div class="${f.cls}"><time>${f.t}</time>${esc(f.text)}</div>`).join('')
+    || '<div class="empty">Henüz olay yok</div>';
   chart(s);
 }
 
@@ -164,19 +211,50 @@ let prev = null;
 const ro = new ResizeObserver(() => prev && chart(prev));
 ro.observe($('chart'));
 
+// Sekme gizliyken okuma durur (RPC'yi boşuna yormamak için), görünür olunca hemen devam eder.
+let timer = null, ready = false, busy = false;
+function schedule(ms = POLL_MS) {
+  clearTimeout(timer);
+  timer = document.hidden ? null : setTimeout(tick, ms);
+}
+
 async function tick() {
+  if (busy) return;
+  busy = true;
   try {
-    if (!contract) throw new Error('Kontrat adresi yok: .env CONTRACT ya da shared/deployment.json');
+    if (!ready) { await init(); ready = true; }
     const s = await load();
     diff(prev, s);
     render(s);
     prev = s;
+    $('banner').classList.remove('on');
+    document.body.classList.remove('loading');
   } catch (e) {
-    $('roundsub').textContent = `Okuma hatası: ${e.shortMessage || e.message}. Tekrar deneniyor…`;
-    $('roundsub').classList.add('err');
+    const noJob = /no such job/i.test(String(e.shortMessage || e.message));
+    $('banner').textContent = noJob
+      ? `Bu kontratta #${jobId} numaralı iş henüz açılmadı. İş açılınca burada görünecek; bekleniyor…`
+      : `Zincire ulaşılamadı: ${e.shortMessage || e.message}. Yeniden deniyor…`;
+    $('banner').classList.add('on');
+    $('banner').classList.toggle('info', noJob);
+    if (noJob && !prev) {
+      $('status').textContent = 'iş bekleniyor';
+      $('roundsub').textContent = 'İş verenin işi açması bekleniyor';
+      $('feed').innerHTML = '<div class="empty">Henüz olay yok</div>';
+      $('workers').innerHTML = '<tr><td colspan="7" class="empty">Henüz worker katılmadı</td></tr>';
+      $('rounds').innerHTML = '<div class="empty">İş başlayınca turlar burada görünecek</div>';
+      document.body.classList.remove('loading');
+    } else if (!prev) {
+      $('status').textContent = 'bağlantı yok';
+      $('roundsub').textContent = 'Yeniden deniyor…';
+    }
     console.error(e);
   } finally {
-    setTimeout(tick, 1500);
+    busy = false;
+    schedule();
   }
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { clearTimeout(timer); timer = null; } else schedule(0);
+});
 tick();
