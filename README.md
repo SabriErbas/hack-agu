@@ -82,6 +82,20 @@ herhangi biri `python node/cli.py claim-timeout` çağırır, kalan ödül ve i�
 Canlı ilerleme (Monad'ın hızını gösteren ekstra): worker'ı `--progress-every 50` ile başlatın; her 50
 adımda zincire `reportProgress` yazar, dashboard'daki "Canlı loss" sütunu dolar.
 
+## Deploy edilenler
+
+| | |
+|---|---|
+| Kontrat | `Imece` |
+| Ağ | Monad testnet (zincir kimliği 10143) |
+| Adres | [`0xAf04982694a877107E07FF7b3FE89A1FD5bE7115`](https://testnet.monadvision.com/address/0xAf04982694a877107E07FF7b3FE89A1FD5bE7115) |
+| Deploy tx | [`0x34507ff1b3b283dc…`](https://testnet.monadvision.com/tx/0x34507ff1b3b283dc925bcc3ea25ef37016e9c3daee46416f5d9ec9f8e953e040) (blok 89487796, gas 2.691.571) |
+| Deploy eden | `0x89fe…8ECD` (Sabri) |
+| Doğrulama | Sourcify, **exact match** (oluşturma ve çalışma kodu) |
+| Kaynak | `contracts/src/Imece.sol`, commit `547db2f` (8/8 test geçiyor) |
+
+`shared/deployment.json` bu adresi tutar; düğümler ve dashboard oradan okur. Vercel'deki dashboard `web/config.json`'dan okur. **Kontrat değişirse yeniden deploy gerekir; bu bölüm, `deployment.json` ve `config.json` birlikte güncellenir.**
+
 ## MON harcamadan test
 
 ```bash
