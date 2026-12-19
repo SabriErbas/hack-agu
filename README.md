@@ -37,7 +37,9 @@ Bir tur: worker global modeli indirir ve sha256'sını zincirdekiyle karşılaş
 parçasında K adım eğitir, güncellemeyi yükleyip `submitUpdate` çağırır. Doğrulayıcı her güncellemeyi
 yalnızca kendisinde duran `data/val.txt` üzerinde ölçer. Loss patlarsa (gürültü) ya da ağırlık
 değişmemişse (tembellik) ret ve slash; kabul edilenlerin ortalaması yeni global model olur.
-Tur bütçesi kabul edilenlere bölünür, kimse kabul edilmezse yakılır.
+Tolerans (`ACCEPT_TOLERANCE`) ile slash sınırı (`SLASH_MARGIN`) arasında kalan güncellemeler
+ödülsüz bırakılır, böylece dürüst worker'ın teminatı yanmaz. Tur bütçesi kabul edilenlere bölünür,
+kimse kabul edilmezse yakılır.
 
 ## Kurulum
 

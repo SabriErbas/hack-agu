@@ -21,10 +21,16 @@ CFG = dict(
 if os.environ.get("TORCH_THREADS"):
     torch.set_num_threads(int(os.environ["TORCH_THREADS"]))
 
-# Val loss artış toleransı. Gürültü atan hileci 5+ birim sapar; dürüst ama veriyi ezberlemeye
-# başlamış worker 0,2 civarı sapabilir. Küçük veride (≤ 300 bin karakter) ezber hızlanır.
+# Val loss artış sınırları. Gürültü atan hileci 3-5+ birim sapar; dürüst ama veriyi ezberlemeye
+# başlamış worker toleransı biraz aşabilir. Tolerans ile slash sınırı arası ödülsüz bırakılır,
+# ama dürüst worker'ın teminatı yanmaz.
 TOLERANCE = float(os.environ.get("ACCEPT_TOLERANCE") or 0.3)
+SLASH_MARGIN = float(os.environ.get("SLASH_MARGIN") or 1.0)     # bunun üstü val loss artışında slash
 MIN_DELTA = 1e-6                                                # bundan küçük değişim = tembellik
+
+ACCEPT = "accept"
+UNREWARDED = "unrewarded"
+SLASH = "slash"
 
 
 class Vocab:
@@ -161,9 +167,16 @@ def fedavg(models):
 
 
 @torch.no_grad()
+def has_nonfinite_params(model) -> bool:
+    """Model ağırlıklarında NaN veya sonsuz değer var mı?"""
+    return any(not torch.isfinite(p).all() for p in model.parameters())
+
+
+@torch.no_grad()
 def max_delta(a, b):
     sa, sb = a.state_dict(), b.state_dict()
-    return max((sa[k] - sb[k]).abs().max().item() for k in sa)
+    deltas = [(sa[k] - sb[k]).abs().max().item() for k in sa]
+    return float("nan") if any(not math.isfinite(d) for d in deltas) else max(deltas)
 
 
 @torch.no_grad()
@@ -173,13 +186,20 @@ def add_noise(model, std, seed=666):
         p.add_(torch.randn(p.shape, generator=g) * std)
 
 
-def judge(base_val, val, delta, tol=TOLERANCE):
-    """Doğrulayıcının kararı: (kabul mü, gerekçe)."""
-    if not math.isfinite(val) or val > base_val + tol:
-        return False, f"val loss {val:.3f} > {base_val:.3f} + {tol}"
+def judge(base_val, val, delta, tol=TOLERANCE, slash_margin=SLASH_MARGIN):
+    """Doğrulayıcının üç yönlü kararı: (ACCEPT | UNREWARDED | SLASH, gerekçe)."""
+    if not math.isfinite(val) or not math.isfinite(delta):
+        return SLASH, f"geçersiz/NaN değer (val loss {val}, delta {delta})"
     if delta < MIN_DELTA:
-        return False, "ağırlıklar değişmemiş (tembel)"
-    return True, f"val loss {val:.3f}"
+        return SLASH, "ağırlıklar değişmemiş (tembel)"
+    if val > base_val + slash_margin:
+        return SLASH, f"val loss {val:.3f} > {base_val:.3f} + {slash_margin}"
+    if val <= base_val + tol:
+        return ACCEPT, f"val loss {val:.3f}"
+    return (
+        UNREWARDED,
+        f"val loss {val:.3f} (tolerans {base_val + tol:.3f} üstü, slash sınırı {base_val + slash_margin:.3f} altı)",
+    )
 
 
 @torch.no_grad()

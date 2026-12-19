@@ -20,9 +20,9 @@ from common import DATA, addr_short, job_id, milli, mon, short
 
 class ValidatorNode:
     def __init__(self, chain, blobs, job, min_workers=2, tol=ml.TOLERANCE, abandon_at=0,
-                 train_path=DATA / "train.txt", val_path=DATA / "val.txt"):
+                 train_path=DATA / "train.txt", val_path=DATA / "val.txt", slash_margin=ml.SLASH_MARGIN):
         self.ch, self.blobs, self.job = chain, blobs, job
-        self.min_workers, self.tol, self.abandon_at = min_workers, tol, abandon_at
+        self.min_workers, self.tol, self.slash_margin, self.abandon_at = min_workers, tol, slash_margin, abandon_at
         self.vocab = ml.Vocab(pathlib.Path(train_path).read_text(encoding="utf-8"))
         self.val = self.vocab.encode(pathlib.Path(val_path).read_text(encoding="utf-8"))
         if len(self.val) < 4 * ml.CFG["block"]:
@@ -116,21 +116,34 @@ class ValidatorNode:
         base_val = ml.evaluate(base, self.val)
         self.log(f"tur {rnd}: {len(subs)} güncelleme doğrulanıyor (tur başı val loss {base_val:.3f})")
         accepted, rejected, good = [], [], []
+        unrewarded = 0
+        labels = {ml.ACCEPT: "KABUL   ", ml.UNREWARDED: "ÖDÜLSÜZ ", ml.SLASH: "RET     "}
         for s in subs:
+            model = None
             try:
                 data = self.blobs.get(s["updateHash"])
             except (BlobMissing, BlobCorrupt) as e:
-                ok, why = False, f"dosya doğrulanamadı ({e})"
+                decision, why = ml.SLASH, f"dosya doğrulanamadı ({e})"
             else:
                 try:
                     model = ml.from_bytes(data, vocab_size)
-                    ok, why = ml.judge(base_val, ml.evaluate(model, self.val), ml.max_delta(model, base), self.tol)
+                    if ml.has_nonfinite_params(model):
+                        decision, why = ml.SLASH, "geçersiz model (NaN/sonsuz ağırlık)"
+                    else:
+                        decision, why = ml.judge(
+                            base_val, ml.evaluate(model, self.val), ml.max_delta(model, base),
+                            self.tol, self.slash_margin,
+                        )
                 except Exception as e:  # bozuk/uyumsuz model dosyası
-                    ok, why, model = False, f"geçersiz model dosyası ({type(e).__name__})", None
-            (accepted if ok else rejected).append(s["address"])
-            if ok:
+                    decision, why = ml.SLASH, f"geçersiz model dosyası ({type(e).__name__})"
+            if decision == ml.ACCEPT:
+                accepted.append(s["address"])
                 good.append(model)
-            self.log(f"   {'KABUL' if ok else 'RET  '} {addr_short(s['address'])}  "
+            elif decision == ml.SLASH:
+                rejected.append(s["address"])
+            else:
+                unrewarded += 1
+            self.log(f"   {labels[decision]} {addr_short(s['address'])}  "
                      f"iddia edilen loss {s['trainLoss'] / 1000:.3f} · {why}")
 
         new = ml.fedavg(good) if good else base
@@ -138,8 +151,10 @@ class ValidatorNode:
         text = ml.sample(new, self.vocab, seed=rnd)
         new_hash = self.blobs.put(ml.to_bytes(new))
         self.ch.finalize_round(self.job, rnd, accepted, rejected, new_hash, milli(new_val), text)
+        counts = f"{len(accepted)} kabul, {unrewarded} ödülsüz, {len(rejected)} ret" if unrewarded else \
+                 f"{len(accepted)} kabul, {len(rejected)} ret"
         self.log(f"tur {rnd} kapandı: val {base_val:.3f} → {new_val:.3f} · "
-                 f"{len(accepted)} kabul, {len(rejected)} ret · örnek: {text[:70]}")
+                 f"{counts} · örnek: {text[:70]}")
         return "finalized"
 
 
@@ -149,13 +164,15 @@ def main():
     ap.add_argument("--job", type=int, help="iş numarası (varsayılan: JOB_ID ya da shared/deployment.json)")
     ap.add_argument("--min-workers", type=int, default=int(os.environ.get("MIN_WORKERS") or 2))
     ap.add_argument("--tol", type=float, default=ml.TOLERANCE, help="val loss artış toleransı")
+    ap.add_argument("--slash-margin", type=float, default=ml.SLASH_MARGIN, help="val loss artış slash sınırı")
     ap.add_argument("--abandon-at", type=int, default=0, help="demo: bu turda kaç (0 = kapalı)")
     ap.add_argument("--poll", type=float, default=float(os.environ.get("POLL_SECONDS") or 1.5),
                     help="zinciri okuma aralığı (sn)")
     a = ap.parse_args()
 
-    node = ValidatorNode(Chain(a.key_env), BlobStore(), job_id(a.job), a.min_workers, a.tol, a.abandon_at)
-    node.log(f"başladı: iş #{node.job}, en az {a.min_workers} worker, tolerans {a.tol}")
+    node = ValidatorNode(Chain(a.key_env), BlobStore(), job_id(a.job), a.min_workers, a.tol, a.abandon_at,
+                         slash_margin=a.slash_margin)
+    node.log(f"başladı: iş #{node.job}, en az {a.min_workers} worker, tolerans {a.tol}, slash sınırı {a.slash_margin}")
     try:
         while True:
             try:
