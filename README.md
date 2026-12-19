@@ -7,7 +7,8 @@ metin zincire yazılır. Hileli güncelleme gönderenin teminatı yakılır; iş
 kaçarsa kalan ödül ve teminatı worker'lara geçer.
 
 Monad Blitz Kayseri'de, 19 Aralık 2026'da yazıldı (Claude Code yardımıyla). Plan: `docs/plan.html`;
-takip ve kararlar: [`hack-agu_plan`](https://github.com/SabriErbas/hack-agu_plan). GPU bilgisini veren
+takip ve kararlar: [`hack-agu_plan`](https://github.com/SabriErbas/hack-agu_plan). Ekip görev dağılımı:
+[`gorevler/`](gorevler/ORTAK.md). GPU bilgisini veren
 `agent/gpu-info.mjs` önceki iskeletten kaldı (sağlayıcı tarafı için temel).
 
 ## Ne çalışıyor
