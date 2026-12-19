@@ -4,61 +4,62 @@ Bu dosya Şule'nin pitch ve videosu için sayıların tek kaynağıdır (`docs/p
 Sayılar **gerçek testnet işlemlerinden** çıkarılır; elle sayı uydurulmaz. Kontrat:
 [`0xAf04982694a877107E07FF7b3FE89A1FD5bE7115`](https://testnet.monadvision.com/address/0xAf04982694a877107E07FF7b3FE89A1FD5bE7115), Monad testnet (10143).
 
-**Durum:** duman testi (3 tur, tek makine) ve **15:00 provası (6 tur, üç makine)** ölçüldü. **15:45 final koşusu henüz yok**; koşu bitince
-aşağıdaki "Yenileme" bölümündeki komutu çalıştır, pitch tablosunu o sayılarla güncelle.
+**Durum:** duman testi, 15:00 provası ve **final koşu (iş #4, 8 tur, üç makine) ölçüldü**. Final sayılar tabloda ve aşağıdaki otomatik bölümde. Yeni bir koşu olursa
+aşağıdaki "Yenileme" bölümündeki komutu çalıştır.
 
 ## Pitch'e girecek sayılar
 
 `docs/pitch.md` tablosunun karşılıkları. **"Duman testi"** sütunu ölçülmüş değerdir; **"8 turluk koşu"** sütunu final koşudan sonra doldurulur.
 
-| Pitch satırı | Duman testi (iş #1, 3 tur, 14:02) | **Prova (iş #3, 6 tur, 15:05)** | 8 turluk final |
+| Pitch satırı | Duman testi (iş #1, 3 tur) | Prova (iş #3, 6 tur, 15:05) | **Final (iş #4, 8 tur, 15:35)** |
 |---|---|---|---|
-| Koşudaki tx sayısı | 18 | **27** (3 katılım, 13 güncelleme, 6 tur kapanışı, 3 çekim) | `[bekliyor]` |
-| Ortalama onay süresi (gönderimden makbuza) | 0,82 sn (Bertan'ın log'u) | **1,01 sn** (B makinesi log'ları, 10 tx; en kısa 0,44, en uzun 1,17) | `[bekliyor]` |
-| Bir turun zincirdeki kapanış süresi | 12–13 sn | **11–22 sn**, ortalama 14,0 (ilk tur 22 sn; eğitim dahil) | `[bekliyor]` |
-| Toplam gas / MON (ücret) | 3.420.825 gas / 0,349 MON | **5.459.365 gas / 0,557 MON** | `[bekliyor]` |
-| Ortalama blok aralığı | ~0,30 sn | ~0,30 sn | `[bekliyor]` |
-| Slash | hileci 1. turda | hileci 1. turda, teminatı yandı | `[bekliyor]` |
+| Koşudaki tx sayısı | 18 | 27 | **34** (3 katılım, 17 güncelleme, 8 tur kapanışı, 3 çekim, 1 `revealValSet`, 1 `startJob`, 1 `createJob`) |
+| Ortalama onay süresi (gönderimden makbuza) | 0,82 sn (Bertan'ın log'u) | 1,01 sn (B log'u, 10 tx) | **0,96 sn** (B makinesi log'ları, 12 tx; en kısa 0,24, en uzun 1,22) |
+| Bir turun zincirdeki kapanış süresi | 12–13 sn | 11–22 sn (ort. 14,0) | **10–17 sn**, ortalama 12,8 (ilk tur 17 sn; eğitim dahil) |
+| Toplam gas / MON (ücret) | 3.420.825 gas / 0,349 MON | 5.459.365 gas / 0,557 MON | **6.953.144 gas / 0,709 MON** |
+| Ortalama blok aralığı | ~0,30 sn | ~0,30 sn | ~0,30 sn |
+| Slash | hileci 1. turda | hileci 1. turda | **hileci 1. turda, 0,02 MON teminatı yandı** |
+| Doğrulama val loss | 4,328 → 2,095 | 4,328 → 1,814 (Bertan) | **2,339 (1. tur sonrası) → 1,750 (8. tur sonrası)**; iki dürüst worker 8/8 kabul |
 
-Prova, üç makineli gerçek koşuydu (B: W1 + hileci, C: Şule, A: iş veren ve doğrulayıcı). Loss, W1'in log'una göre 2,338 → 1,620 düştü; W1 ödülünü çekti.
+Prova ve final, üç makineli gerçek koşulardı (A: iş veren ve doğrulayıcı, B: W1 + hileci, C: Şule). Finalde W1'in yerel loss'u 2,338 → 1,547 düştü; W1 ve Şule 8/8 turda kabul aldı, ikisi de 0,04 MON kazandı (`gunluk/2026-12-19/final-status.txt`).
 
 İş #1'in toplam maliyeti `~0,369 MON` ise gas ücretine (0,349) **yanan teminat** (hileciden 0,02 MON) eklenince çıkar (Bertan'ın hesabı).
 
-### 8 turluk koşu için ön hesap (ölçüm değil)
+### Ön hesap tuttu mu?
 
-Tx sayısı koşuya bağlıdır. Duman testindeki akışla (3 worker, hileci 1. turda slash'lenir ve çekim yapmaz) 8 tur için:
-`1 createJob + 3 joinJob + 1 startJob + (3 + 7×2) submitUpdate + 8 finalizeRound + 3 withdraw = 33 tx`.
-İşlev başına gerçek ücretlerle bu yaklaşık **0,74 MON**, prova işinin işlem başına ortalamasıyla (0,0206 MON) **~0,68 MON** gas eder. Bu bir tahmindir (provada aynı formül 27 tx verdi ve tuttu); gerçek sayı koşudan sonra aşağıdaki otomatik bölümde çıkar.
+Final öncesi tahmin 33 tx ve ~0,68–0,74 MON idi (`1 createJob + 3 joinJob + 1 startJob + 17 submitUpdate + 8 finalizeRound + 3 withdraw`).
+Gerçek: **34 tx ve 0,709 MON**; fark, finalde eklenen tek `revealValSet` işlemi (doğrulama setinin açıklanması).
 
 <!-- OLC:BASLA -->
-_Son ölçüm: blok 89505207, 57 işlem, 3 iş; kontrat `0xAf04982694a877107E07FF7b3FE89A1FD5bE7115`. Betik: `python scripts/zincir_olc.py`._
+_Son ölçüm: blok 89511491, 91 işlem, 4 iş; kontrat `0xAf04982694a877107E07FF7b3FE89A1FD5bE7115`. Betik: `python scripts/zincir_olc.py`._
 
 ### Özet
 
 | | Değer |
 |---|---|
-| Toplam işlem | **57** (0 başarısız) |
-| Toplam gas (kullanılan) | 10.846.032 |
-| Toplam ücret | **1.10630 MON** (gas limit × fiyat) |
-| Ort. işlem ücreti | 0.01941 MON |
+| Toplam işlem | **91** (0 başarısız) |
+| Toplam gas (kullanılan) | 17.799.176 |
+| Toplam ücret | **1.81552 MON** (gas limit × fiyat) |
+| Ort. işlem ücreti | 0.01995 MON |
 | Gas fiyatı | 102 gwei |
-| Ortalama blok aralığı (ölçüm penceresi) | ~0.30 sn (12688 blok / 3827 sn; zaman damgası saniye çözünürlüklü) |
-| `Slashed` olayı | 2 |
-| `RoundFinalized` olayı | 10 |
-| `JobClosed` olayı | 3 |
-| `Withdrawn` olayı | 8 |
+| Ortalama blok aralığı (ölçüm penceresi) | ~0.30 sn (19724 blok / 5949 sn; zaman damgası saniye çözünürlüklü) |
+| `Slashed` olayı | 3 |
+| `RoundFinalized` olayı | 18 |
+| `JobClosed` olayı | 4 |
+| `Withdrawn` olayı | 11 |
 
 ### İşlev başına gas ve ücret
 
 | İşlev | Adet | Gas limit (ort.) | Kullanılan gas (ort.) | Ücret / işlem |
 |---|---|---|---|---|
-| `submitUpdate` | 24 | 167.101 | 167.101 | 0.01704 MON |
-| `finalizeRound` | 10 | 409.253 | 409.253 | 0.04174 MON |
-| `joinJob` | 8 | 141.458 | 141.458 | 0.01443 MON |
-| `withdraw` | 8 | 52.368 | 52.368 | 0.00534 MON |
-| `createJob` | 3 | 200.912 | 200.912 | 0.02049 MON |
-| `startJob` | 3 | 150.507 | 150.507 | 0.01535 MON |
+| `submitUpdate` | 41 | 167.103 | 167.103 | 0.01704 MON |
+| `finalizeRound` | 18 | 401.639 | 401.639 | 0.04097 MON |
+| `joinJob` | 11 | 139.033 | 139.033 | 0.01418 MON |
+| `withdraw` | 11 | 52.368 | 52.368 | 0.00534 MON |
+| `createJob` | 4 | 198.999 | 198.999 | 0.02030 MON |
+| `startJob` | 4 | 150.507 | 150.507 | 0.01535 MON |
 | `claimTimeout` | 1 | 138.183 | 138.183 | 0.01409 MON |
+| `revealValSet` | 1 | 76.808 | 76.808 | 0.00783 MON |
 
 > Bu işlemlerde gas limiti kullanılan gas'a eşit (düğümler limiti tahminden veriyor), bu yüzden limit ile kullanım farkı yok. Monad ücreti **limit** üzerinden kestiği için ücret ile kullanılan gas aynı çıkıyor.
 
@@ -146,6 +147,49 @@ _Son ölçüm: blok 89505207, 57 işlem, 3 iş; kontrat `0xAf04982694a877107E07F
 | 89504288 | 15:06:42 | `withdraw` | 52.368 | [`581fe28b09…`](https://testnet.monadvision.com/tx/0x581fe28b09f2d090d37fb40d50a8dc501c06c03da0b1cdddf6f6d9e74bdecb9e) |
 | 89504292 | 15:06:43 | `withdraw` | 52.368 | [`62e5d522d1…`](https://testnet.monadvision.com/tx/0x62e5d522d130e9872f2af1db0f8b8ff92881a519465d06963a63c7e9754a3a44) |
 
+### İş #4 (blok 89509589–89511328)
+
+- **34 işlem**: 1× `createJob`, 3× `joinJob`, 1× `startJob`, 17× `submitUpdate`, 8× `finalizeRound`, 3× `withdraw`, 1× `revealValSet`
+- Ücret: **0.70922 MON**; ilk işlemden sonuncuya 525 sn
+- **Tur süreleri** (başlatma/önceki kapanıştan `finalizeRound`a, eğitim dahil): 17 sn, 10 sn, 13 sn, 12 sn, 14 sn, 12 sn, 12 sn, 12 sn (ort. 12.8 sn)
+
+| Blok | Zaman (UTC+3) | İşlev | Gas | Tx |
+|---|---|---|---|---|
+| 89509589 | 15:33:20 | `createJob` | 193.261 | [`7b967098a1…`](https://testnet.monadvision.com/tx/0x7b967098a181c9344f02eb873b9417f9b7b44b21fb980b081273b4a31810c76e) |
+| 89510903 | 15:39:57 | `joinJob` | 146.792 | [`68e7b50e5a…`](https://testnet.monadvision.com/tx/0x68e7b50e5a3fe6e0f3898e12fabf72f2e24018b8aee6247b8baaf485cdb9ec45) |
+| 89510909 | 15:39:58 | `joinJob` | 125.457 | [`a93dbea81f…`](https://testnet.monadvision.com/tx/0xa93dbea81f9f377b24909617c008f30091f1f3edc20e9befa16d9835ee06e6bf) |
+| 89510922 | 15:40:02 | `joinJob` | 125.457 | [`14518753d4…`](https://testnet.monadvision.com/tx/0x14518753d4c5c6cb63c41f22db3ed584b4784c4f48b92efb1d9e224a683b581c) |
+| 89510941 | 15:40:08 | `startJob` | 150.507 | [`6f04de2bc6…`](https://testnet.monadvision.com/tx/0x6f04de2bc6b41d2a3d497a2119faea17a7b5427ac91bf7ae8ba418143f5cea63) |
+| 89510951 | 15:40:11 | `submitUpdate` | 167.105 | [`5e58991d90…`](https://testnet.monadvision.com/tx/0x5e58991d90018ee917f990740772d3c58ef09bc364990432e45416d4fec8945c) |
+| 89510966 | 15:40:16 | `submitUpdate` | 167.105 | [`6b078784ba…`](https://testnet.monadvision.com/tx/0x6b078784ba52e3d1628f5fee5bfd974dc462c57dd8748370d86cb4b9bd96418c) |
+| 89510984 | 15:40:21 | `submitUpdate` | 167.105 | [`34ed2f089a…`](https://testnet.monadvision.com/tx/0x34ed2f089a9a37396faa3481b687a92fa318d9df9d711098b36f01985806266a) |
+| 89510996 | 15:40:25 | `finalizeRound` | 453.162 | [`052bf3b44c…`](https://testnet.monadvision.com/tx/0x052bf3b44cbaf811fa567a3554e1315b86a5e29b5a0a4960d9147a87b4c224a1) |
+| 89511019 | 15:40:32 | `submitUpdate` | 167.105 | [`35eebf9ee4…`](https://testnet.monadvision.com/tx/0x35eebf9ee42512dd60ccf1bf89a200c52a9b2072fa4d9164a9cd6e4f79ab72c0) |
+| 89511025 | 15:40:33 | `submitUpdate` | 167.105 | [`f023adbd16…`](https://testnet.monadvision.com/tx/0xf023adbd16f05073456352192fc8d5b2bc915ab329badbc9c1a0adfb87d67425) |
+| 89511032 | 15:40:35 | `finalizeRound` | 374.253 | [`5f03ac4d26…`](https://testnet.monadvision.com/tx/0x5f03ac4d26b9e62ccbe6e9c623c54405f5bbc1fb1f406711d1e3305b8c10299f) |
+| 89511057 | 15:40:43 | `submitUpdate` | 167.105 | [`5b61246183…`](https://testnet.monadvision.com/tx/0x5b61246183992d73ddb27d2de5af47ad75d923bb9f8dbbc37d05205bdad5bc30) |
+| 89511058 | 15:40:43 | `submitUpdate` | 167.105 | [`65f66ad1c7…`](https://testnet.monadvision.com/tx/0x65f66ad1c79e515bc84401773d34a14b14e6d8a0597c146a834fdede7c92138f) |
+| 89511072 | 15:40:48 | `finalizeRound` | 374.283 | [`ce2bc17cf1…`](https://testnet.monadvision.com/tx/0xce2bc17cf152b5ef52971f97ddffb3af28702e90e4f10c07b266d06e1b1cfc56) |
+| 89511099 | 15:40:56 | `submitUpdate` | 167.105 | [`7466e14cd6…`](https://testnet.monadvision.com/tx/0x7466e14cd6655ab65cf6905a813da0a2dbd52dccb64cf1b6a0b8b9036df4deae) |
+| 89511101 | 15:40:56 | `submitUpdate` | 167.105 | [`75213dd79e…`](https://testnet.monadvision.com/tx/0x75213dd79ea0a7eabc0d0dd50c4353bf31cd9a2677eea2e27d0fe1689b8dc60b) |
+| 89511113 | 15:41:00 | `finalizeRound` | 374.268 | [`da45459ed0…`](https://testnet.monadvision.com/tx/0xda45459ed0b0fe61ae28bf7f8f5e496918c56181f32b6a2fc66e26f3cbd85bad) |
+| 89511137 | 15:41:07 | `submitUpdate` | 167.105 | [`0b15720e69…`](https://testnet.monadvision.com/tx/0x0b15720e69be984e26fbe845c1381d07f97ad7174403a75d771d6616fc43c351) |
+| 89511145 | 15:41:10 | `submitUpdate` | 167.105 | [`1717d6473d…`](https://testnet.monadvision.com/tx/0x1717d6473dd880f66a820229113ca1a87d27e603f70c29a67160da5db360e599) |
+| 89511159 | 15:41:14 | `finalizeRound` | 374.298 | [`7a85b608ca…`](https://testnet.monadvision.com/tx/0x7a85b608ca182ec3858dc60fef8129165e7d3011a683d0611ace6da833b810c9) |
+| 89511182 | 15:41:21 | `submitUpdate` | 167.105 | [`f381b645a7…`](https://testnet.monadvision.com/tx/0xf381b645a7d5011b27406d200c63e6b5cd463f7abf5bb514c815dc2f2aa9f991) |
+| 89511186 | 15:41:22 | `submitUpdate` | 167.105 | [`25386ee60c…`](https://testnet.monadvision.com/tx/0x25386ee60c233a643a5d72496c66ef348b520f21fdb2fa07af9bac2e02b2363c) |
+| 89511200 | 15:41:26 | `finalizeRound` | 374.268 | [`6c4b321a8b…`](https://testnet.monadvision.com/tx/0x6c4b321a8b4c49afbb8ed1c2f97ebb859cd78f1587887997f7f187bbb7c89fbd) |
+| 89511227 | 15:41:34 | `submitUpdate` | 167.105 | [`083ba73708…`](https://testnet.monadvision.com/tx/0x083ba7370885f58a95b6617df8023779ca5cadc8c759951fca8f08310dffecc7) |
+| 89511227 | 15:41:34 | `submitUpdate` | 167.105 | [`22a897e285…`](https://testnet.monadvision.com/tx/0x22a897e2850a9a86923a7987d57cf6df6ea4bd617a8f4bbd6c1f23f4755bddaa) |
+| 89511240 | 15:41:38 | `finalizeRound` | 374.283 | [`57d43a2456…`](https://testnet.monadvision.com/tx/0x57d43a24568dcf72ba471a6a117568ab23a500a39ade8f70ba29ed24fdd48a68) |
+| 89511265 | 15:41:46 | `submitUpdate` | 167.105 | [`a273759abd…`](https://testnet.monadvision.com/tx/0xa273759abd8106b1ffc6c8afe51122d3c00e57952d0a2c5eccc879388853c1da) |
+| 89511269 | 15:41:47 | `submitUpdate` | 167.105 | [`bc758e0f6d…`](https://testnet.monadvision.com/tx/0xbc758e0f6decc9699c18db4cc754a9a1fdbed86949f2ec329315f562ff4aefa4) |
+| 89511279 | 15:41:50 | `finalizeRound` | 438.158 | [`885f4498fa…`](https://testnet.monadvision.com/tx/0x885f4498fab92ce4b80aac8980cfa5ba072e50418ed7caabdfc44c2092ccc67e) |
+| 89511286 | 15:41:52 | `withdraw` | 52.368 | [`213b940df0…`](https://testnet.monadvision.com/tx/0x213b940df05542550c8f5221ac4abe46d459026f7318a6bdc91012c959e74f91) |
+| 89511287 | 15:41:52 | `withdraw` | 52.368 | [`29dec758f5…`](https://testnet.monadvision.com/tx/0x29dec758f547039c1967864cb8f6279f9e8cedb268f74ea02908c80adfc4ebef) |
+| 89511287 | 15:41:52 | `withdraw` | 52.368 | [`ac8dd8742f…`](https://testnet.monadvision.com/tx/0xac8dd8742f937c7b7312d89a8dd39bdc54677eb15dfa7e9649f003d0fd0e9a24) |
+| 89511328 | 15:42:05 | `revealValSet` | 76.808 | [`1d4084a202…`](https://testnet.monadvision.com/tx/0x1d4084a202ab808977b7fbd1a1616f9c1eb21bc3076d74b66d6600a524026129) |
+
 <!-- OLC:BITIS -->
 
 ## Onay süresi nereden geliyor
@@ -167,10 +211,9 @@ sayı doğrulanabilsin.
 
 ## "Neden zincir, neden Monad" (taslak; final sayılarla güncellenecek)
 
-Her katılım, her güncelleme ve her tur kapanışı ayrı bir işlem. Duman testinde 3 turluk iş **18 işlemle 45 sn'de** kapandı:
-tur başına yaklaşık 12 sn, bunun 5–6 sn'si eğitim. Her işlem yaklaşık **0,8 sn** içinde onaylandı ve bütün iş
-**~0,35 MON** gas tuttu. Bu hız sayesinde koordinasyon eğitimi bekletmiyor: doğrulayıcı güncellemeleri okuyor, hash ve loss zincire yazılıyor,
-hileli güncelleme aynı turda slash'leniyor (iş #1, blok `89491659`, `Slashed` olayı, 0,02 MON yandı). İş veren kaçarsa
+Her katılım, her güncelleme ve her tur kapanışı ayrı bir işlem. Finalde 8 turluk iş **34 işlemle** kapandı: tur başına ortalama **12,8 sn**, bunun 4–5 sn'si eğitim.
+Her işlem yaklaşık **1 sn** içinde onaylandı ve bütün iş **~0,71 MON** gas tuttu (testnet MON'u). Bu hız sayesinde koordinasyon eğitimi bekletmiyor: doğrulayıcı güncellemeleri okuyor, hash ve loss zincire yazılıyor,
+hileli güncelleme aynı turda slash'leniyor (iş #1, blok `89491659`, `Slashed` olayı, 0,02 MON yandı; finalde de aynı: iş #4 tur 1). İş veren kaçarsa
 `claimTimeout` ile (iş #2, blok `89492366`) kalan ödül ve teminat worker'lara geçti. Yani emanet, teminat ve slash **kontratta**;
 bir platform şirketine güvenmek gerekmiyor.
 
@@ -192,7 +235,9 @@ Kıyas olarak pitch'teki "Ethereum L1'de 12 sn blok, ~13 dk kesinlik" ifadesi ge
 - **Zaman damgaları saniye çözünürlüklü**, blok aralığı (~0,30 sn) yaklaşık bir ortalamadır.
 - **Tur süresi eğitim ve doğrulayıcı poll aralığını içerir**, saf zincir süresi değildir. Saf zincir gecikmesi için onay süresi sütununa bakın.
 - Duman testi **tek makinede** koştu; üç makineli koşuda RPC sınırı (429) ve ağ gecikmesi sayıları değiştirebilir.
-- Onay süreleri (0,82 sn) Bertan'ın log'larından alındı ve bağımsız doğrulanmadı.
+- Duman testinin onay süresi (0,82 sn) Bertan'ın log'larından alındı. Prova ve finaldeki (1,01 ve 0,96 sn) B makinesinin log'larından ve depodadır (`gunluk/2026-12-19/loglar/`); A ve C log'ları sayıya dahil değil.
+- **W1'in yerel loss'ları provayla birebir aynı** (2,338, 2,058, 1,879…). Neden: eğitim tohumu `sha256(tur:adres)` ile türetiliyor (`node/worker.py`), aynı tur ve adres için eğitim deterministik. Bu bir hata değil, tekrarlanabilirlik.
+- Final onay örnekleri yalnızca B makinesine ait (12 tx); 34 işlemin tamamının ortalaması değil.
 
 ## Yenileme (koşulardan sonra)
 
