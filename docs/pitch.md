@@ -56,7 +56,7 @@ Taraflar birbirini tanısa bile kimin dürüst olduğunu kanıtlamanın yolu yok
 - **Değiştirilemez model soy ağacı:** her turun başlangıç modelinin sha256'sı, her güncellemenin hash'i,
   loss'u ve kabul/ret kararı zincirde. İndirdiğin modelin değiştirilmediğini herkes kontrol edebilir.
 - **Zaman aşımı koruması:** iş veren turu kapatmadan kaybolursa, süre + 60 sn sonra herkes
-  `claimTimeout` çağırır; kalan ödül ve iş verenin teminatı worker'lara bölünür.
+  `claimTimeout` çağırır; kalan ödül ve iş verenin teminatı worker'lara bölünür. Testnet kanıtı (iş #2): [claimTimeout tx'i](https://testnet.monadvision.com/tx/0xbc6b58f85833d53e5582fb139937f0915fb407695909d2b8f8892754b02bf9a0).
 
 Zincir olmasa bu güveni bir platform şirketi sağlardı: parayı o tutar, kararı o verir, kayıtları o saklar.
 
