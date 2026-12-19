@@ -1,0 +1,7 @@
+{
+  "rpc": "https://testnet-rpc.monad.xyz",
+  "chainId": 10143,
+  "contract": null,
+  "jobId": 1,
+  "explorer": "https://testnet.monadvision.com"
+}
