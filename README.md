@@ -8,7 +8,7 @@ Monad Blitz Kayseri v2 (19 Aralık 2026) hackathon projesinin **kod** deposu. Pl
 
 **Fikir:** henüz seçilmedi (plan deposunda K-01). Seçilince buraya tek cümleyle yazılır: *"Kullanıcı X yapar, Monad'da Y olur."*
 
-**Durum:** genel iskelet hazır (G-04): örnek kontrat `Pulse` (ping at, olay yay) + canlı olay akışı gösteren arayüz. Fikir seçilince uyarlanacak. Henüz deploy edilmedi (G-05).
+**Durum:** genel iskelet ve altyapı hazır (G-04): örnek kontrat `Pulse`, canlı olay akışlı arayüz, deploy/ABI otomasyonu, CI. Fikir yönü: kullanılmayan GPU'ların Monad'da yönetilmesi (planlama başka bir üyede). Henüz testnet'e deploy edilmedi (G-05, cüzdanda MON yok). Ayrıntı: plan deposunda `gunluk/2026-12-19/ALTYAPI-RAPORU.md`.
 
 ## Ağ: Monad testnet
 
@@ -60,37 +60,37 @@ cp .env.example .env     # sonra .env'i doldur (anahtarı kimseyle paylaşma)
 
 ```text
 contracts/                 Foundry projesi (Solidity 0.8.30, evm prague)
-  src/Pulse.sol            örnek kontrat (OpenZeppelin Ownable); fikir seçilince değişir
-  test/Pulse.t.sol         forge testleri
-  script/Deploy.s.sol      testnet deploy betiği (PRIVATE_KEY env'den okur)
+  src/Pulse.sol            örnek kontrat (OpenZeppelin Ownable); fikre göre değişir
+  test/  script/Deploy.s.sol   testler ve deploy betiği (PRIVATE_KEY env'den)
   lib/                     forge-std, openzeppelin-contracts (git submodule)
 web/                       Vite + React 19 + TypeScript + wagmi 3 + viem + Tailwind 4
-  src/config.ts            wagmi ayarı (Monad testnet, injected cüzdan), explorer linkleri
-  src/abi.ts               kontrat ABI'si (kontrat değişince elle güncelle)
-  src/App.tsx              cüzdan bağla, ağ değiştir, ping at, canlı olay akışı
+  src/config.ts            wagmi ayarı, kontrat adresleri, explorer linkleri
+  src/abi/<Ad>.ts          OTOMATİK üretilir (make abi): elle düzenleme
+  src/deployments.json     OTOMATİK yazılır (make deploy): {chainId: {Kontrat: adres}}, commit'lenir
+  src/App.tsx              cüzdan bağla, ağ değiştir, işlem at, canlı olay akışı
   vercel.json              Vercel ayarı
-.env.example               kontrat tarafı (RPC_URL, PRIVATE_KEY)
-web/.env.example           arayüz tarafı (VITE_PULSE_ADDRESS, VITE_RPC_URL)
+agent/gpu-info.mjs         bu makinedeki GPU'ları nvidia-smi ile JSON verir (sağlayıcı tarafı için temel)
+scripts/                   sync-abi, sync-deployments, deploy, new-wallet, check-env
+.github/workflows/ci.yml   her push'ta forge test + web derlemesi
+Makefile                   kısayollar (aşağıda)
+.env.example               RPC_URL, CHAIN_ID, PRIVATE_KEY (kopyala: .env, git'e girmez)
 ```
 
 ## Sık kullanılan komutlar
 
 ```bash
-# Kontrat
-cd contracts
-forge build && forge test
-set -a; source ../.env; set +a                       # bash/zsh. fish: bkz. aşağıdaki not
-forge script script/Deploy.s.sol --rpc-url $RPC_URL --broadcast     # PRIVATE_KEY .env'den okunur
-forge inspect Pulse abi --json                       # ABI'yi web/src/abi.ts'e taşımak için
-
-# Arayüz
-cd web
-cp .env.example .env.local                           # VITE_PULSE_ADDRESS'e deploy adresini yaz
-pnpm install && pnpm dev                             # http://localhost:5173
-pnpm build                                           # üretim derlemesi (tsc + vite)
+make check     # araçlar, RPC, cüzdan, bakiye
+make wallet    # yeni testnet cüzdanı üret (.env'e yazar, yalnızca adresi basar); sonra faucet.monad.xyz
+make test      # forge test
+make deploy    # derle → testnet'e deploy → adresleri ve ABI'leri web'e işle
+make abi       # yalnızca ABI'leri yenile (kontrat değişince)
+make dev       # arayüz: http://localhost:5173
+make web-build # üretim derlemesi
+node agent/gpu-info.mjs --pretty   # bu makinedeki GPU bilgisi
 ```
 
-fish kullananlar için `.env` yüklemek: `export (grep -v '^#' ../.env | xargs)` ya da değerleri tek tek `set -x`.
+Yeni kontrat eklemek: `contracts/src/Yeni.sol` → `script/Deploy.s.sol`'a deploy satırı → `make deploy` → `web/src/config.ts`'te `PULSE_ADDRESS` kalıbıyla adres oku, `web/src/abi/Yeni.ts`'i import et.
+Yerel deneme (anvil): `anvil` + `RPC_URL=http://127.0.0.1:8545 CHAIN_ID=31337 scripts/deploy.sh`; sonra `web/src/deployments.json`'daki 31337 satırını commit'leme.
 
 ## Canlıya alma (Vercel)
 
@@ -99,16 +99,14 @@ Arayüz (`web/`) Vercel'e yayınlanır; kontrat zaten zincirde. **İki yol, ilki
 **A) GitHub bağlantısı (önerilen, her push otomatik yayınlanır)**
 1. vercel.com'a GitHub hesabıyla gir, **Add New → Project**, `hack-agu` reposunu seç (private repo için Vercel'in GitHub uygulamasına bu repo izni verilmeli).
 2. **Root Directory = `web`** yap. Framework Vite olarak algılanır (`web/vercel.json` zaten ayarlı).
-3. **Environment Variables:** `VITE_PULSE_ADDRESS` (deploy adresi) ve `VITE_RPC_URL`. Özel anahtar **girilmez**; `VITE_` ile başlayan her şey tarayıcıya gömülür.
-4. Deploy. Adres değişirse değişkeni güncelle ve **Redeploy** yap (Vite değişkenleri derleme anında gömer).
+3. Ortam değişkeni **gerekmez**: adresler `web/src/deployments.json`'dan gelir (`make deploy` yazar, commit'lenir). İsteğe bağlı: `VITE_RPC_URL`. Özel anahtar **asla** girilmez; `VITE_` ile başlayan her şey tarayıcıya gömülür.
+4. Deploy. Kontratı yeniden deploy edince `deployments.json`'ı commit'le; Vercel kendiliğinden yeniden yayınlar.
 
 **B) CLI (hızlı deneme)**
 ```bash
 cd web
 vercel login                  # tarayıcıda onay, bir kez
 vercel link                   # projeyi oluştur/bağla
-vercel env add VITE_PULSE_ADDRESS production
-vercel env add VITE_RPC_URL production
 vercel --prod
 ```
 

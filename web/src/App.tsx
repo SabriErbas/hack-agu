@@ -5,7 +5,7 @@ import {
 } from 'wagmi'
 import { monadTestnet } from 'viem/chains'
 import { PULSE_ADDRESS, explorerAddr, explorerTx } from './config'
-import { pulseAbi } from './abi'
+import { pulseAbi } from './abi/Pulse'
 
 type Entry = { id: string; from: string; message: string }
 
@@ -64,7 +64,7 @@ export default function App() {
 
       {noContract && (
         <p className="mt-4 rounded bg-amber-100 p-3 text-sm">
-          <code>VITE_PULSE_ADDRESS</code> boş: önce kontratı deploy edip <code>.env.local</code>'e adresi yaz.
+          Kontrat adresi yok: <code>make deploy</code> çalıştır (ya da <code>VITE_PULSE_ADDRESS</code> ver).
         </p>
       )}
 
