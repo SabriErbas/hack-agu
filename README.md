@@ -8,7 +8,7 @@ Monad Blitz Kayseri v2 (19 Aralık 2026) hackathon projesinin **kod** deposu. Pl
 
 **Fikir:** henüz seçilmedi (plan deposunda K-01). Seçilince buraya tek cümleyle yazılır: *"Kullanıcı X yapar, Monad'da Y olur."*
 
-**Durum:** iskelet bekleniyor (plan: G-04).
+**Durum:** genel iskelet hazır (G-04): örnek kontrat `Pulse` (ping at, olay yay) + canlı olay akışı gösteren arayüz. Fikir seçilince uyarlanacak. Henüz deploy edilmedi (G-05).
 
 ## Ağ: Monad testnet
 
@@ -49,7 +49,7 @@ node -v            # kurulu olmalı
 npm i -g pnpm      # ya da: corepack enable
 
 # Depo
-git clone https://github.com/SabriErbas/hack-agu.git
+git clone --recurse-submodules https://github.com/SabriErbas/hack-agu.git   # forge-std ve OpenZeppelin submodule
 cd hack-agu
 cp .env.example .env     # sonra .env'i doldur (anahtarı kimseyle paylaşma)
 ```
@@ -58,23 +58,61 @@ cp .env.example .env     # sonra .env'i doldur (anahtarı kimseyle paylaşma)
 
 ## Klasör yapısı
 
-İskelet kurulunca doldurulur (plan: G-04). Hedef:
-
 ```text
-contracts/   Foundry projesi (src/, test/, script/)
-web/         arayüz
-.env.example boş değerli ortam değişkenleri (RPC_URL, PRIVATE_KEY, ...)
+contracts/                 Foundry projesi (Solidity 0.8.30, evm prague)
+  src/Pulse.sol            örnek kontrat (OpenZeppelin Ownable); fikir seçilince değişir
+  test/Pulse.t.sol         forge testleri
+  script/Deploy.s.sol      testnet deploy betiği (PRIVATE_KEY env'den okur)
+  lib/                     forge-std, openzeppelin-contracts (git submodule)
+web/                       Vite + React 19 + TypeScript + wagmi 3 + viem + Tailwind 4
+  src/config.ts            wagmi ayarı (Monad testnet, injected cüzdan), explorer linkleri
+  src/abi.ts               kontrat ABI'si (kontrat değişince elle güncelle)
+  src/App.tsx              cüzdan bağla, ağ değiştir, ping at, canlı olay akışı
+  vercel.json              Vercel ayarı
+.env.example               kontrat tarafı (RPC_URL, PRIVATE_KEY)
+web/.env.example           arayüz tarafı (VITE_PULSE_ADDRESS, VITE_RPC_URL)
 ```
 
 ## Sık kullanılan komutlar
 
-İskelet kurulunca doğrulanıp güncellenir. Beklenen:
-
 ```bash
-cd contracts && forge build && forge test
-forge script script/Deploy.s.sol --rpc-url $RPC_URL --private-key $PRIVATE_KEY --broadcast   # testnet
-cd ../web && pnpm install && pnpm dev
+# Kontrat
+cd contracts
+forge build && forge test
+set -a; source ../.env; set +a                       # bash/zsh. fish: bkz. aşağıdaki not
+forge script script/Deploy.s.sol --rpc-url $RPC_URL --broadcast     # PRIVATE_KEY .env'den okunur
+forge inspect Pulse abi --json                       # ABI'yi web/src/abi.ts'e taşımak için
+
+# Arayüz
+cd web
+cp .env.example .env.local                           # VITE_PULSE_ADDRESS'e deploy adresini yaz
+pnpm install && pnpm dev                             # http://localhost:5173
+pnpm build                                           # üretim derlemesi (tsc + vite)
 ```
+
+fish kullananlar için `.env` yüklemek: `export (grep -v '^#' ../.env | xargs)` ya da değerleri tek tek `set -x`.
+
+## Canlıya alma (Vercel)
+
+Arayüz (`web/`) Vercel'e yayınlanır; kontrat zaten zincirde. **İki yol, ilki önerilen:**
+
+**A) GitHub bağlantısı (önerilen, her push otomatik yayınlanır)**
+1. vercel.com'a GitHub hesabıyla gir, **Add New → Project**, `hack-agu` reposunu seç (private repo için Vercel'in GitHub uygulamasına bu repo izni verilmeli).
+2. **Root Directory = `web`** yap. Framework Vite olarak algılanır (`web/vercel.json` zaten ayarlı).
+3. **Environment Variables:** `VITE_PULSE_ADDRESS` (deploy adresi) ve `VITE_RPC_URL`. Özel anahtar **girilmez**; `VITE_` ile başlayan her şey tarayıcıya gömülür.
+4. Deploy. Adres değişirse değişkeni güncelle ve **Redeploy** yap (Vite değişkenleri derleme anında gömer).
+
+**B) CLI (hızlı deneme)**
+```bash
+cd web
+vercel login                  # tarayıcıda onay, bir kez
+vercel link                   # projeyi oluştur/bağla
+vercel env add VITE_PULSE_ADDRESS production
+vercel env add VITE_RPC_URL production
+vercel --prod
+```
+
+Notlar: Vercel hesabı ve proje sahipliği kimde olacak karar gerektirir. Demo linkini jüriye ve oylayanlara vermek için production URL'sini `PLAN.md`'ye yaz. Wi-Fi sorunlarına karşı yerel `pnpm dev` de yedek olarak hazır dursun.
 
 ## Deploy edilenler
 
