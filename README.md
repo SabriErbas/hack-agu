@@ -54,7 +54,7 @@ cd hack-agu
 cp .env.example .env     # sonra .env'i doldur (anahtarı kimseyle paylaşma)
 ```
 
-> Bu makinede (19 Ara) `forge` ve `pnpm` kurulu değildi, `node` kuruluydu.
+> Sabri'nin makinesinde (CachyOS, 19 Ara) kuruldu: Foundry 1.11.0 (`~/.foundry/bin`), pnpm 12.30.1 (`~/.local/bin`, `npm i -g --prefix ~/.local pnpm`), node 26.15.0. Pacman deposunda ikisi de yok. Yeni terminalde bulunmazsa PATH'e `~/.foundry/bin` ve `~/.local/bin` ekle.
 
 ## Klasör yapısı
 
