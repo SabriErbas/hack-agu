@@ -1,0 +1,139 @@
+"""Doğrulayıcı / iş veren düğümü (dizüstü A).
+
+Yeterli worker katılınca başlangıç modelini yükleyip işi başlatır. Her turda gelen
+güncellemeleri indirir (sha256 doğrulanır), yalnızca kendisinde duran doğrulama setinde
+ölçer, kabul edilenlerin ortalamasını alır (FedAvg) ve kararı zincire yazar.
+
+  python node/validator.py --min-workers 3
+  python node/validator.py --abandon-at 3    # demo: 3. turda "kaçar", worker'lar claimTimeout çağırır
+"""
+import argparse
+import os
+import pathlib
+import time
+
+import ml
+from blob import BlobCorrupt, BlobMissing, BlobStore
+from chain import Chain
+from common import DATA, addr_short, job_id, milli, mon, short
+
+
+class ValidatorNode:
+    def __init__(self, chain, blobs, job, min_workers=2, tol=ml.TOLERANCE, abandon_at=0,
+                 train_path=DATA / "train.txt", val_path=DATA / "val.txt"):
+        self.ch, self.blobs, self.job = chain, blobs, job
+        self.min_workers, self.tol, self.abandon_at = min_workers, tol, abandon_at
+        self.vocab = ml.Vocab(pathlib.Path(train_path).read_text(encoding="utf-8"))
+        self.val = self.vocab.encode(pathlib.Path(val_path).read_text(encoding="utf-8"))
+        if len(self.val) < 4 * ml.CFG["block"]:
+            raise SystemExit("data/val.txt çok kısa")
+        self._last = None
+
+    def log(self, msg):
+        print(f"[doğrulayıcı] {msg}", flush=True)
+
+    def note(self, msg):
+        if msg != self._last:
+            self.log(msg)
+            self._last = msg
+
+    def tick(self):
+        j = self.ch.job(self.job)
+        if j["requester"] != self.ch.me:
+            raise SystemExit("Bu anahtar bu işin iş vereni değil")
+
+        if j["status"] == "Open":
+            workers = self.ch.workers(self.job)
+            if len(workers) < self.min_workers:
+                self.note(f"{len(workers)}/{self.min_workers} worker katıldı, bekleniyor")
+                return "waiting"
+            model = ml.new_model(len(self.vocab), seed=0)
+            h = self.blobs.put(ml.to_bytes(model))
+            self.log(f"{len(workers)} worker hazır. Başlangıç modeli {short(h)}: "
+                     f"{ml.n_params(model):,} parametre, val loss {ml.evaluate(model, self.val):.3f}")
+            self.ch.start_job(self.job, h)
+            return "started"
+
+        if j["status"] != "Running":
+            self.log(f"iş kapandı ({j['status']}); final model {short(j['finalModelHash'])}; "
+                     f"{self.ch.tx_count} tx, ortalama onay {self.ch.tx_seconds / max(1, self.ch.tx_count):.2f} sn")
+            bal = self.ch.balance()
+            if bal:
+                self.log(f"teminat iadesi çekiliyor: {mon(bal)} MON")
+                self.ch.withdraw()
+            return "done"
+
+        rnd = j["currentRound"]
+        if self.abandon_at and rnd >= self.abandon_at:
+            self.log(f"DEMO: iş veren {rnd}. turda kaçıyor. Süre + 60 sn sonra herkes "
+                     f"`python node/cli.py claim-timeout` çağırabilir")
+            return "done"
+        active = [w for w in self.ch.workers(self.job) if w["status"] == "Active"]
+        subs = [s for s in self.ch.submissions(self.job, rnd) if s["status"] == "Submitted"]
+        if len(subs) < len(active) and self.ch.now() <= j["roundDeadline"]:
+            self.note(f"tur {rnd}: {len(subs)}/{len(active)} güncelleme geldi")
+            return "waiting"
+        return self.finalize(rnd, subs)
+
+    def finalize(self, rnd, subs):
+        vocab_size = len(self.vocab)
+        base = ml.from_bytes(self.blobs.get(self.ch.rounds(self.job)[rnd - 1]["globalHash"]), vocab_size)
+        base_val = ml.evaluate(base, self.val)
+        self.log(f"tur {rnd}: {len(subs)} güncelleme doğrulanıyor (tur başı val loss {base_val:.3f})")
+        accepted, rejected, good = [], [], []
+        for s in subs:
+            try:
+                data = self.blobs.get(s["updateHash"])
+            except (BlobMissing, BlobCorrupt) as e:
+                ok, why = False, f"dosya doğrulanamadı ({e})"
+            else:
+                try:
+                    model = ml.from_bytes(data, vocab_size)
+                    ok, why = ml.judge(base_val, ml.evaluate(model, self.val), ml.max_delta(model, base), self.tol)
+                except Exception as e:  # bozuk/uyumsuz model dosyası
+                    ok, why, model = False, f"geçersiz model dosyası ({type(e).__name__})", None
+            (accepted if ok else rejected).append(s["address"])
+            if ok:
+                good.append(model)
+            self.log(f"   {'KABUL' if ok else 'RET  '} {addr_short(s['address'])}  "
+                     f"iddia edilen loss {s['trainLoss'] / 1000:.3f} · {why}")
+
+        new = ml.fedavg(good) if good else base
+        new_val = ml.evaluate(new, self.val)
+        text = ml.sample(new, self.vocab, seed=rnd)
+        new_hash = self.blobs.put(ml.to_bytes(new))
+        self.ch.finalize_round(self.job, rnd, accepted, rejected, new_hash, milli(new_val), text)
+        self.log(f"tur {rnd} kapandı: val {base_val:.3f} → {new_val:.3f} · "
+                 f"{len(accepted)} kabul, {len(rejected)} ret · örnek: {text[:70]}")
+        return "finalized"
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Imece doğrulayıcı / iş veren düğümü")
+    ap.add_argument("--key-env", default="PRIVATE_KEY", help="iş verenin özel anahtarını tutan ortam değişkeni")
+    ap.add_argument("--job", type=int, help="iş numarası (varsayılan: JOB_ID ya da shared/deployment.json)")
+    ap.add_argument("--min-workers", type=int, default=int(os.environ.get("MIN_WORKERS") or 2))
+    ap.add_argument("--tol", type=float, default=ml.TOLERANCE, help="val loss artış toleransı")
+    ap.add_argument("--abandon-at", type=int, default=0, help="demo: bu turda kaç (0 = kapalı)")
+    ap.add_argument("--poll", type=float, default=1.0)
+    a = ap.parse_args()
+
+    node = ValidatorNode(Chain(a.key_env), BlobStore(), job_id(a.job), a.min_workers, a.tol, a.abandon_at)
+    node.log(f"başladı: iş #{node.job}, en az {a.min_workers} worker, tolerans {a.tol}")
+    while True:
+        try:
+            state = node.tick()
+        except KeyboardInterrupt:
+            raise
+        except Exception as e:  # ağ/RPC hatasında karar verme, tekrar dene
+            node.log(f"hata: {e}; 3 sn sonra tekrar")
+            state = "error"
+            time.sleep(3)
+        if state == "done":
+            break
+        if state == "waiting":
+            time.sleep(a.poll)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,818 @@
+[
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   },
+   {
+    "indexed": false,
+    "internalType": "enum Imece.JobStatus",
+    "name": "status",
+    "type": "uint8"
+   }
+  ],
+  "name": "JobClosed",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   },
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "requester",
+    "type": "address"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint256",
+    "name": "escrow",
+    "type": "uint256"
+   }
+  ],
+  "name": "JobCreated",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   },
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "worker",
+    "type": "address"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint32",
+    "name": "step",
+    "type": "uint32"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint32",
+    "name": "loss",
+    "type": "uint32"
+   }
+  ],
+  "name": "Progress",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint32",
+    "name": "round",
+    "type": "uint32"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint32",
+    "name": "valLoss",
+    "type": "uint32"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint256",
+    "name": "accepted",
+    "type": "uint256"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint256",
+    "name": "rejected",
+    "type": "uint256"
+   }
+  ],
+  "name": "RoundFinalized",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint32",
+    "name": "round",
+    "type": "uint32"
+   },
+   {
+    "indexed": false,
+    "internalType": "bytes32",
+    "name": "globalHash",
+    "type": "bytes32"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint64",
+    "name": "deadline",
+    "type": "uint64"
+   }
+  ],
+  "name": "RoundStarted",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   },
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "worker",
+    "type": "address"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint256",
+    "name": "amount",
+    "type": "uint256"
+   }
+  ],
+  "name": "Slashed",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint32",
+    "name": "round",
+    "type": "uint32"
+   },
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "worker",
+    "type": "address"
+   },
+   {
+    "indexed": false,
+    "internalType": "bytes32",
+    "name": "updateHash",
+    "type": "bytes32"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint32",
+    "name": "trainLoss",
+    "type": "uint32"
+   }
+  ],
+  "name": "UpdateSubmitted",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   },
+   {
+    "indexed": false,
+    "internalType": "bytes32",
+    "name": "valSetHash",
+    "type": "bytes32"
+   }
+  ],
+  "name": "ValSetRevealed",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "account",
+    "type": "address"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint256",
+    "name": "amount",
+    "type": "uint256"
+   }
+  ],
+  "name": "Withdrawn",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   },
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "worker",
+    "type": "address"
+   }
+  ],
+  "name": "WorkerJoined",
+  "type": "event"
+ },
+ {
+  "inputs": [],
+  "name": "MAX_SAMPLE_BYTES",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "MAX_WORKERS",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "TIMEOUT_GRACE",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "address",
+    "name": "",
+    "type": "address"
+   }
+  ],
+  "name": "balances",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   }
+  ],
+  "name": "claimTimeout",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "string",
+    "name": "name",
+    "type": "string"
+   },
+   {
+    "internalType": "bytes32",
+    "name": "datasetHash",
+    "type": "bytes32"
+   },
+   {
+    "internalType": "bytes32",
+    "name": "valSetCommit",
+    "type": "bytes32"
+   },
+   {
+    "internalType": "uint32",
+    "name": "numRounds",
+    "type": "uint32"
+   },
+   {
+    "internalType": "uint32",
+    "name": "roundDuration",
+    "type": "uint32"
+   },
+   {
+    "internalType": "uint128",
+    "name": "roundBudget",
+    "type": "uint128"
+   },
+   {
+    "internalType": "uint128",
+    "name": "workerStake",
+    "type": "uint128"
+   },
+   {
+    "internalType": "uint128",
+    "name": "requesterBond",
+    "type": "uint128"
+   }
+  ],
+  "name": "createJob",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "payable",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint32",
+    "name": "round",
+    "type": "uint32"
+   },
+   {
+    "internalType": "address[]",
+    "name": "accepted",
+    "type": "address[]"
+   },
+   {
+    "internalType": "address[]",
+    "name": "rejected",
+    "type": "address[]"
+   },
+   {
+    "internalType": "bytes32",
+    "name": "nextGlobalHash",
+    "type": "bytes32"
+   },
+   {
+    "internalType": "uint32",
+    "name": "valLoss",
+    "type": "uint32"
+   },
+   {
+    "internalType": "string",
+    "name": "sample",
+    "type": "string"
+   }
+  ],
+  "name": "finalizeRound",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   }
+  ],
+  "name": "getJob",
+  "outputs": [
+   {
+    "components": [
+     {
+      "internalType": "address",
+      "name": "requester",
+      "type": "address"
+     },
+     {
+      "internalType": "uint128",
+      "name": "roundBudget",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint128",
+      "name": "workerStake",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint128",
+      "name": "requesterBond",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint32",
+      "name": "numRounds",
+      "type": "uint32"
+     },
+     {
+      "internalType": "uint32",
+      "name": "currentRound",
+      "type": "uint32"
+     },
+     {
+      "internalType": "uint32",
+      "name": "roundDuration",
+      "type": "uint32"
+     },
+     {
+      "internalType": "uint64",
+      "name": "roundDeadline",
+      "type": "uint64"
+     },
+     {
+      "internalType": "enum Imece.JobStatus",
+      "name": "status",
+      "type": "uint8"
+     },
+     {
+      "internalType": "bytes32",
+      "name": "datasetHash",
+      "type": "bytes32"
+     },
+     {
+      "internalType": "bytes32",
+      "name": "valSetCommit",
+      "type": "bytes32"
+     },
+     {
+      "internalType": "bytes32",
+      "name": "finalModelHash",
+      "type": "bytes32"
+     },
+     {
+      "internalType": "string",
+      "name": "name",
+      "type": "string"
+     }
+    ],
+    "internalType": "struct Imece.Job",
+    "name": "",
+    "type": "tuple"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   }
+  ],
+  "name": "getRounds",
+  "outputs": [
+   {
+    "components": [
+     {
+      "internalType": "bytes32",
+      "name": "globalHash",
+      "type": "bytes32"
+     },
+     {
+      "internalType": "uint32",
+      "name": "valLoss",
+      "type": "uint32"
+     },
+     {
+      "internalType": "bool",
+      "name": "finalized",
+      "type": "bool"
+     },
+     {
+      "internalType": "string",
+      "name": "sample",
+      "type": "string"
+     }
+    ],
+    "internalType": "struct Imece.Round[]",
+    "name": "",
+    "type": "tuple[]"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint32",
+    "name": "round",
+    "type": "uint32"
+   }
+  ],
+  "name": "getSubmissions",
+  "outputs": [
+   {
+    "internalType": "address[]",
+    "name": "addrs",
+    "type": "address[]"
+   },
+   {
+    "components": [
+     {
+      "internalType": "bytes32",
+      "name": "updateHash",
+      "type": "bytes32"
+     },
+     {
+      "internalType": "uint32",
+      "name": "trainLoss",
+      "type": "uint32"
+     },
+     {
+      "internalType": "enum Imece.SubStatus",
+      "name": "status",
+      "type": "uint8"
+     }
+    ],
+    "internalType": "struct Imece.Submission[]",
+    "name": "subs",
+    "type": "tuple[]"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   }
+  ],
+  "name": "getWorkers",
+  "outputs": [
+   {
+    "internalType": "address[]",
+    "name": "addrs",
+    "type": "address[]"
+   },
+   {
+    "components": [
+     {
+      "internalType": "enum Imece.WorkerStatus",
+      "name": "status",
+      "type": "uint8"
+     },
+     {
+      "internalType": "uint32",
+      "name": "accepted",
+      "type": "uint32"
+     },
+     {
+      "internalType": "uint32",
+      "name": "rejected",
+      "type": "uint32"
+     },
+     {
+      "internalType": "uint128",
+      "name": "earned",
+      "type": "uint128"
+     },
+     {
+      "internalType": "uint32",
+      "name": "lastStep",
+      "type": "uint32"
+     },
+     {
+      "internalType": "uint32",
+      "name": "lastLoss",
+      "type": "uint32"
+     }
+    ],
+    "internalType": "struct Imece.Worker[]",
+    "name": "infos",
+    "type": "tuple[]"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "jobCount",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   }
+  ],
+  "name": "joinJob",
+  "outputs": [],
+  "stateMutability": "payable",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint32",
+    "name": "step",
+    "type": "uint32"
+   },
+   {
+    "internalType": "uint32",
+    "name": "loss",
+    "type": "uint32"
+   }
+  ],
+  "name": "reportProgress",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   },
+   {
+    "internalType": "bytes32",
+    "name": "valSetHash",
+    "type": "bytes32"
+   },
+   {
+    "internalType": "bytes32",
+    "name": "salt",
+    "type": "bytes32"
+   }
+  ],
+  "name": "revealValSet",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
+   }
+  ],
+  "name": "revealedValSet",
+  "outputs": [
+   {
+    "internalType": "bytes32",
+    "name": "",
+    "type": "bytes32"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   },
+   {
+    "internalType": "bytes32",
+    "name": "initialGlobalHash",
+    "type": "bytes32"
+   }
+  ],
+  "name": "startJob",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "uint256",
+    "name": "jobId",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint32",
+    "name": "round",
+    "type": "uint32"
+   },
+   {
+    "internalType": "bytes32",
+    "name": "updateHash",
+    "type": "bytes32"
+   },
+   {
+    "internalType": "uint32",
+    "name": "trainLoss",
+    "type": "uint32"
+   }
+  ],
+  "name": "submitUpdate",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "totalBurned",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "withdraw",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ }
+]

@@ -1,135 +1,119 @@
-# hack-agu
+# İmece: güvenmediğin bilgisayarlarla teminatlı model eğitimi
 
-Monad Blitz Kayseri v2 (19 Aralık 2026) hackathon projesinin **kod** deposu. Plan, karar ve takip ayrı depoda: [`hack-agu_plan`](https://github.com/SabriErbas/hack-agu_plan) (yerelde `~/Masaüstü/hack-agu_plan`).
+İş veren ödülü ve kendi teminatını Monad üzerindeki kontrata kilitler. Tanıdıkların bilgisayarları
+(worker) teminat yatırıp küçük bir dil modelini turlar halinde eğitir. Her turun başlangıç modelinin
+hash'i, gönderilen güncellemelerin hash'i ve loss'u, kabul/ret kararları ve modelin ürettiği örnek
+metin zincire yazılır. Hileli güncelleme gönderenin teminatı yakılır; iş veren turu kapatmadan
+kaçarsa kalan ödül ve teminatı worker'lara geçer.
 
-> **Bu README, depoyu ilk kez gören bir Claude hesabı (ya da insan) için yazıldı.** Kodlamaya başlamadan önce plan deposundaki `README.md` ve `PLAN.md`'yi oku. Ne yapılacağı, kimin neyi aldığı ve kararlar orada; burada yalnızca nasıl kurulur, nasıl çalışır ve kod kuralları var. Çelişkide plan deposundaki `PLAN.md` geçerlidir.
+Monad Blitz Kayseri'de, 19 Aralık 2026'da yazıldı (Claude Code yardımıyla). Plan: `docs/plan.html`;
+takip ve kararlar: [`hack-agu_plan`](https://github.com/SabriErbas/hack-agu_plan). GPU bilgisini veren
+`agent/gpu-info.mjs` önceki iskeletten kaldı (sağlayıcı tarafı için temel).
 
-## Proje
+## Ne çalışıyor
 
-**Fikir:** henüz seçilmedi (plan deposunda K-01). Seçilince buraya tek cümleyle yazılır: *"Kullanıcı X yapar, Monad'da Y olur."*
-
-**Durum:** genel iskelet ve altyapı hazır (G-04): örnek kontrat `Pulse`, canlı olay akışlı arayüz, deploy/ABI otomasyonu, CI. Fikir yönü: kullanılmayan GPU'ların Monad'da yönetilmesi (planlama başka bir üyede). Henüz testnet'e deploy edilmedi (G-05, cüzdanda MON yok). Ayrıntı: plan deposunda `gunluk/2026-12-19/ALTYAPI-RAPORU.md`.
-
-## Ağ: Monad testnet
-
-| | |
+| Parça | Durum |
 |---|---|
-| Zincir kimliği | `10143` |
-| Para birimi | `MON` |
-| RPC | `https://testnet-rpc.monad.xyz` (yedek: `https://rpc-testnet.monadinfra.com`; sınır 20 istek/sn) |
-| Explorer | https://testnet.monadvision.com, https://testnet.monadscan.com |
-| Faucet | https://faucet.monad.xyz |
+| `contracts/src/Imece.sol` | Emanet, iki taraflı teminat, tur durumu, slash, zaman aşımı, pull-payment, canlı ilerleme, doğrulama seti taahhüdü |
+| `contracts/test/Imece.t.sol` | 8 Foundry testi; derleniyor, `forge test` ile çalıştırın |
+| `node/` | Doğrulayıcı (doğrulama + FedAvg), worker (dürüst / `--cheat` / `--lazy`), blob deposu, CLI |
+| `web/` | Dashboard: her şeyi kontratın view fonksiyonlarından okur |
+| Yerel prova | Hardhat düğümünde 6 tur: val loss 4,33 → 1,80; hileci 1. turda slash; ödüller çekildi |
 
-Ayrıntı ve kaynaklar: plan deposunda `arastirma/monad-blitz-kayseri.md`. viem'de: `import { monadTestnet } from 'viem/chains'` (viem ≥ 2.40.0).
+Monad testnet'te henüz koşulmadı: ilk iş bunu yapmak.
 
-## Kurallar (değiştirme)
+## Mimari
 
-1. **Yalnızca testnet.** Mainnet'e deploy yok, mainnet anahtarı yok.
-2. **Özel anahtar commit'lenmez.** Anahtarlar `.env`'de durur (`.gitignore`'da). Repo'ya yalnızca `.env.example` girer, değerleri boştur. Bu iş için ayrılmış, içinde yalnızca testnet MON olan bir cüzdan kullan.
-3. **Küçük ve sık commit.** Mesaj plan deposundaki görev kimliğiyle ve işaretle başlar: `G-05 s: ilk kontrat deploy edildi`. Her görev bitince push.
-4. **Önce uçtan uca en ince dilim.** Deploy edilmiş bir kontrat + arayüzden atılan bir işlem çalışmadan özellik ekleme.
-5. **Deploy edilen adresleri** aşağıdaki "Deploy edilenler" tablosuna yaz; arayüz bu adresleri okur.
-6. **Temiz klon çalışmalı:** `.env.example` + bu README'deki komutlarla başka makinede ayağa kalkmayan şey bitmiş sayılmaz.
+```
+ dizüstü A (iş veren)                 Monad testnet                 dizüstü B, C (worker'lar)
+ validator.py  ── iş aç, tur kapat ──▶  Imece.sol  ◀── teminat, hash + loss ──  worker.py
+ blobstore.py  ◀──── gönderimleri okur ─┘  emanet · teminat · hash zinciri   ──▶ ödül / slash
+      ▲                                                                              │
+      └──────────── ağırlık dosyaları (sha256 ile adreslenir, zincir dışında) ◀───────┘
+```
+
+Bir tur: worker global modeli indirir ve sha256'sını zincirdekiyle karşılaştırır, kendi veri
+parçasında K adım eğitir, güncellemeyi yükleyip `submitUpdate` çağırır. Doğrulayıcı her güncellemeyi
+yalnızca kendisinde duran `data/val.txt` üzerinde ölçer. Loss patlarsa (gürültü) ya da ağırlık
+değişmemişse (tembellik) ret ve slash; kabul edilenlerin ortalaması yeni global model olur.
+Tur bütçesi kabul edilenlere bölünür, kimse kabul edilmezse yakılır.
 
 ## Kurulum
 
-Önerilen yığın (karar: plan K-02; değişirse burası güncellenir):
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt
+cp .env.example .env
+```
 
-- Kontratlar: **Foundry** + Solidity (Monad docs'ta "Solidity için önerilen")
-- Arayüz: TypeScript + **viem** (+ wagmi), Vite ya da Next.js
-- Paket yöneticisi: pnpm
+Kontrat için Foundry (forge ≥ 1.8.0). forge-std bir git submodule'üdür:
 
 ```bash
-# Foundry (bir kez)
 curl -L https://foundry.paradigm.xyz | bash && foundryup
-forge --version
-
-# Node/pnpm
-node -v            # kurulu olmalı
-npm i -g pnpm      # ya da: corepack enable
-
-# Depo
-git clone --recurse-submodules https://github.com/SabriErbas/hack-agu.git   # forge-std ve OpenZeppelin submodule
-cd hack-agu
-cp .env.example .env     # sonra .env'i doldur (anahtarı kimseyle paylaşma)
+git submodule update --init      # ya da: git clone --recurse-submodules ...
+cd contracts && forge test -vv
 ```
 
-> Sabri'nin makinesinde (CachyOS, 19 Ara) kuruldu: Foundry 1.11.0 (`~/.foundry/bin`), pnpm 12.30.1 (`~/.local/bin`, `npm i -g --prefix ~/.local pnpm`), node 26.15.0. Pacman deposunda ikisi de yok. Yeni terminalde bulunmazsa PATH'e `~/.foundry/bin` ve `~/.local/bin` ekle.
+## Monad testnet'te demo
 
-## Klasör yapısı
+1. **Cüzdanlar.** `python node/cli.py new-wallet` ile 4 test cüzdanı: iş veren, W1, W2, hileci.
+   İş verene blitz.devnads.com ya da faucet.monad.xyz'den MON alın, dağıtın:
+   `python node/cli.py fund 0xADRES 0.3`. Her makinenin `.env`'sine kendi `PRIVATE_KEY`'ini yazın.
+2. **Kontrat.**
+   `cd contracts && forge create src/Imece.sol:Imece --rpc-url monad --private-key $PRIVATE_KEY --broadcast`
+   Çıkan adresi herkesin `.env`'sine `CONTRACT=` olarak yazın. Doğrulama:
+   `forge verify-contract <ADRES> src/Imece.sol:Imece --chain 10143 --verifier sourcify --verifier-url https://sourcify-api-monad.blockvision.org/`
+   (Foundry yoksa: `python node/cli.py deploy`.)
+3. **Veri.** `python node/prepare_data.py shakespeare` (1,1 MB, garanti) ya da
+   `python node/prepare_data.py wiki Kayseri "Erciyes Dağı" ...`. `train.txt` repoya girer ve herkeste
+   aynı olmalı (hash'i zincirde); `val.txt` yalnızca dizüstü A'da kalır.
+4. **İş.** Dizüstü A: `python node/cli.py create-job --rounds 8 --duration 90` → `JOB_ID`'yi herkese verin.
+5. **Dizüstü A:** `python node/blobstore.py` (dashboard: `http://<A-ip>:8000`) ve
+   `python node/validator.py --min-workers 3`
+6. **Dizüstü B:** `python node/worker.py`
+   **Dizüstü C:** `python node/worker.py` ve `python node/worker.py --key-env CHEATER_KEY --cheat`
+7. Terminal özeti: `python node/cli.py status`
 
-```text
-contracts/                 Foundry projesi (Solidity 0.8.30, evm prague)
-  src/Pulse.sol            örnek kontrat (OpenZeppelin Ownable); fikre göre değişir
-  test/  script/Deploy.s.sol   testler ve deploy betiği (PRIVATE_KEY env'den)
-  lib/                     forge-std, openzeppelin-contracts (git submodule)
-web/                       Vite + React 19 + TypeScript + wagmi 3 + viem + Tailwind 4
-  src/config.ts            wagmi ayarı, kontrat adresleri, explorer linkleri
-  src/abi/<Ad>.ts          OTOMATİK üretilir (make abi): elle düzenleme
-  src/deployments.json     OTOMATİK yazılır (make deploy): {chainId: {Kontrat: adres}}, commit'lenir
-  src/App.tsx              cüzdan bağla, ağ değiştir, işlem at, canlı olay akışı
-  vercel.json              Vercel ayarı
-agent/gpu-info.mjs         bu makinedeki GPU'ları nvidia-smi ile JSON verir (sağlayıcı tarafı için temel)
-scripts/                   sync-abi, sync-deployments, deploy, new-wallet, check-env
-.github/workflows/ci.yml   her push'ta forge test + web derlemesi
-Makefile                   kısayollar (aşağıda)
-.env.example               RPC_URL, CHAIN_ID, PRIVATE_KEY (kopyala: .env, git'e girmez)
-```
+İş veren kaçarsa senaryosu: doğrulayıcıyı `--abandon-at 3` ile başlatın; tur süresi + 60 sn sonra
+herhangi biri `python node/cli.py claim-timeout` çağırır, kalan ödül ve iş veren teminatı worker'lara bölünür.
 
-## Sık kullanılan komutlar
+Canlı ilerleme (Monad'ın hızını gösteren ekstra): worker'ı `--progress-every 50` ile başlatın; her 50
+adımda zincire `reportProgress` yazar, dashboard'daki "Canlı loss" sütunu dolar.
+
+## MON harcamadan test
 
 ```bash
-make check     # araçlar, RPC, cüzdan, bakiye
-make wallet    # yeni testnet cüzdanı üret (.env'e yazar, yalnızca adresi basar); sonra faucet.monad.xyz
-make test      # forge test
-make deploy    # derle → testnet'e deploy → adresleri ve ABI'leri web'e işle
-make abi       # yalnızca ABI'leri yenile (kontrat değişince)
-make dev       # arayüz: http://localhost:5173
-make web-build # üretim derlemesi
-node agent/gpu-info.mjs --pretty   # bu makinedeki GPU bilgisi
+pip install "web3[tester]>=7,<8"
+python node/e2e_local.py          # bellek içi EVM'de 3 tur + iş verenin kaçtığı ikinci iş
+python node/simulate.py --rounds 4 # zincirsiz: 2 dürüst, 1 hileci, 1 tembel worker
 ```
 
-Yeni kontrat eklemek: `contracts/src/Yeni.sol` → `script/Deploy.s.sol`'a deploy satırı → `make deploy` → `web/src/config.ts`'te `PULSE_ADDRESS` kalıbıyla adres oku, `web/src/abi/Yeni.ts`'i import et.
-Yerel deneme (anvil): `anvil` + `RPC_URL=http://127.0.0.1:8545 CHAIN_ID=31337 scripts/deploy.sh`; sonra `web/src/deployments.json`'daki 31337 satırını commit'leme.
+## Kontrat arayüzü değişirse
 
-## Canlıya alma (Vercel)
+`cd contracts && forge build && cd .. && python node/cli.py export-abi`. Bu komut `shared/abi.json`'u
+(Python ve dashboard bunu okur) ve `shared/Imece.bin`'i günceller.
 
-Arayüz (`web/`) Vercel'e yayınlanır; kontrat zaten zincirde. **İki yol, ilki önerilen:**
+## Bilinen sınırlar
 
-**A) GitHub bağlantısı (önerilen, her push otomatik yayınlanır)**
-1. vercel.com'a GitHub hesabıyla gir, **Add New → Project**, `hack-agu` reposunu seç (private repo için Vercel'in GitHub uygulamasına bu repo izni verilmeli).
-2. **Root Directory = `web`** yap. Framework Vite olarak algılanır (`web/vercel.json` zaten ayarlı).
-3. Ortam değişkeni **gerekmez**: adresler `web/src/deployments.json`'dan gelir (`make deploy` yazar, commit'lenir). İsteğe bağlı: `VITE_RPC_URL`. Özel anahtar **asla** girilmez; `VITE_` ile başlayan her şey tarayıcıya gömülür.
-4. Deploy. Kontratı yeniden deploy edince `deployments.json`'ı commit'le; Vercel kendiliğinden yeniden yayınlar.
+- Doğrulayıcı iş verenin kendisi. Reddederek para kazanamaz: tur bütçesi sabit, kesilen teminat yakılıyor.
+  Ama sahte bir worker'la anlaşabilir. Yol haritası: doğrulama setinin sonda açıklanması
+  (`revealValSet` hazır) ve çok doğrulayıcılı komite.
+- Prototipte doğrulama seti gerçekten gizli değil: herkese açık bir metnin son %10'u.
+- Küçük veride (≈ 300 bin karakterin altı) model veriyi ezberler ve dürüst güncellemeler de
+  reddedilebilir. Provada 41 bin karakterlik Türkçe metinle bu yaşandı. Daha büyük veri kullanın ya da
+  `ACCEPT_TOLERANCE`'ı artırıp `LOCAL_STEPS`'i düşürün.
+- Kopyaya karşı yalnızca birebir aynı hash engelleniyor; commit-reveal yok.
+- Blob deposu tek sunucu (IPFS yol haritasında). İş başlamadan worker'ın teminatını geri alma yolu yok.
 
-**B) CLI (hızlı deneme)**
-```bash
-cd web
-vercel login                  # tarayıcıda onay, bir kez
-vercel link                   # projeyi oluştur/bağla
-vercel --prod
-```
+## Monad notları
 
-Notlar: Vercel hesabı ve proje sahipliği kimde olacak karar gerektirir. Demo linkini jüriye ve oylayanlara vermek için production URL'sini `PLAN.md`'ye yaz. Wi-Fi sorunlarına karşı yerel `pnpm dev` de yedek olarak hazır dursun.
+- Ücret gas limit üzerinden kesilir. Gas limit tahminin %25 fazlası verilir; daha düşük tahminde
+  Hardhat'te "out of gas" görüldü.
+- Ödemeler `call{value:}` ile ve çekme (pull) deseniyle yapılır: Monad'da `transfer()`'ın 2300 gas'ı
+  soğuk SLOAD'a yetmez.
+- Dashboard `eth_getLogs` kullanmaz (public RPC'de log aralığı dar); toplu view fonksiyonlarını 1,5 sn'de bir okur.
+- Public RPC saniyede ~20 istek kabul eder. Makineler farklı RPC kullanabilir:
+  `https://rpc-testnet.monadinfra.com`, `https://rpc.ankr.com/monad_testnet`.
 
-## Deploy edilenler
-
-| Kontrat | Ağ | Adres | Explorer | Commit |
-|---|---|---|---|---|
-| (henüz yok) | Monad testnet (10143) | | | |
-
-## Başka bir Claude hesabına verilecek başlangıç promptları
-
-Plan deposundaki `README.md`'de bağlam yükleme, görev alma, karar kaydı, gün sonu ve demo promptları var. Kod tarafı için ek prompt:
-
-```text
-hack-agu (kod) ve hack-agu_plan (plan) depolarını oku: önce plan deposundaki README.md ve PLAN.md, sonra bu README.
-<G-xx> görevini al (PLAN.md'de Sorumlu ve Durum'u güncelleyip push et), sonra kodu hack-agu'da yaz.
-Kurallar: sadece Monad testnet, özel anahtar asla commit'lenmez, küçük sık commit ("G-xx <işaret>: ...").
-İş bitince kabul ölçütünü gerçekten çalıştırıp doğrula, sonra PLAN.md'de Durum'u [x] yap ve bu README'deki
-"Deploy edilenler", "Klasör yapısı" ve "Komutlar" bölümlerini gerçek duruma göre güncelle.
-```
-
-## Güncelleme kuralı (bu README için)
-
-Yığın, komut, klasör yapısı ya da adres değişirse **aynı commit'te** burayı güncelle. Plan deposundaki README ile çelişki bırakma.
+Veri kaynağı: `data/SOURCE.txt`.

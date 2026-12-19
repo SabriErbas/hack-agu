@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İmece hackathon planı</title>
+<meta name="claude:search" content="Bir hackathon ekibi için dört saatlik uygulama planı: teminatlı, dağıtık dil modeli eğitimi prototipi. Mimari şeması, üç kişilik zaman çizelgesi, kontrat arayüzü, kurulum komutları, güven modeli ve 90 saniyelik demo senaryosu içerir. Sprint planı, proje yol haritası ya da teknik tasarım belgesi gibi okunur.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#FBFAF9,#0E100F);--ink:light-dark(#0E100F,#F3F1FA);--mut:light-dark(#4d4860,#b8b2cc);
+--line:light-dark(#dcd6ec,#2b2740);--tint:light-dark(#EFEBFF,#16122a);
+--acc:#836EF9;--acct:light-dark(#5a43d8,#a999ff);--alert:light-dark(#A0055D,#ff6fa8);
+--hero:#200052;--code:#15112b;--codeink:#ece8ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,52px);max-width:20ch}
+h2{font-size:clamp(26px,3.4vw,38px);max-width:26ch}
+h3{font-size:19px;line-height:1.2;margin-top:0}
+p,li{max-width:70ch}
+a{color:var(--acct)}
+code,pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px}
+code{overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+.tint{background:var(--tint)}
+.note{font-size:14px;color:var(--mut)}
+.hero{background:var(--hero);color:#fff}
+.hero a{color:#d6ceff}
+.meta{color:#cfc6ff;font-size:15px;margin:0 0 14px}
+.lead{font-size:18px;margin:0}
+.hgrid{display:grid;gap:clamp(20px,3vw,48px);grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.hgrid{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.now p{margin:0 0 12px}
+.miles{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.miles b{display:inline-block;min-width:4.6em;color:#d6ceff}
+.arch{margin:clamp(24px,3vw,40px) auto 0;max-width:960px}
+.archw{overflow-x:auto}
+.arch svg{display:block;width:100%;min-width:640px;height:auto;color:#fff}
+.arch figcaption{font-size:14px;color:#cfc6ff;margin-top:8px}
+nav.scroll{display:flex;gap:4px;padding:6px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+nav.scroll a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:15px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--tint);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.gates{margin:0 0 8px}
+.score{display:grid;gap:22px;margin-top:24px}
+.srow{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+@media(min-width:760px){.srow{grid-template-columns:220px minmax(0,1fr);gap:24px}}
+.sname{font-weight:600}
+.sname span{display:block;font-family:"Inter Tight",Inter,sans-serif;font-size:34px;line-height:1;color:var(--acct)}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:6px 0 8px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.srow p{margin:0}
+.steps{display:grid;gap:24px;grid-template-columns:minmax(0,1fr);margin:24px 0 8px;padding:0;list-style:none}
+@media(min-width:900px){.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.steps li{padding-top:12px;border-top:3px solid var(--acc)}
+.two{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.two ul{padding-left:20px}
+.two li{margin-bottom:8px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--mut);font-weight:600}
+.y{color:var(--acct);font-weight:600}.m{color:var(--mut);font-weight:600}.r{color:var(--alert);font-weight:600}
+.gantt{margin-top:24px;display:grid;gap:0}
+.grow{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px}
+.who{font-weight:600;padding-top:10px}
+.trk{position:relative;height:70px;border-bottom:1px solid var(--line)}
+.blk{position:absolute;top:8px;bottom:8px;border-radius:8px;padding:6px 8px;font-size:13px;line-height:1.25;overflow:hidden}
+.blk .t{display:none}
+.all{background:light-dark(#e3def2,#2b2740);color:var(--ink)}
+.a{background:#836EF9;color:#fff}
+.b{background:light-dark(#200052,#3b2a8f);color:#fff}
+.c{background:light-dark(#cfc5ff,#5a4bb8);color:light-dark(#0E100F,#fff)}
+.mk{position:absolute;top:0;bottom:0;border-left:2px dashed var(--acct);opacity:.55}
+.axis{position:relative;height:60px}
+.flag{position:absolute;font-size:13px;white-space:nowrap;padding-left:6px;border-left:2px solid var(--acct)}
+.flag b{color:var(--acct)}
+.f1{top:4px}.f2{top:32px}
+.fend{transform:translateX(-100%);border-left:0;border-right:2px solid var(--acct);padding-left:0;padding-right:6px}
+.ticks{position:relative;height:28px;font-size:13px;color:var(--mut)}
+.ticks span{position:absolute;top:6px;transform:translateX(-50%);white-space:nowrap}
+.ticks span:first-child{transform:none}.ticks span:last-child{transform:translateX(-100%)}
+@media(max-width:959px){
+.grow{grid-template-columns:minmax(0,1fr);gap:2px;margin-bottom:10px}
+.trk{height:auto;border:0}
+.blk{position:static;display:block;width:auto!important;margin:6px 0;font-size:15px;padding:8px 10px}
+.blk .t{display:inline;font-weight:600;margin-right:8px}
+.mk,.tickrow{display:none}
+.axis{height:auto;display:grid;gap:6px}
+.flag{position:static;transform:none;border-left:2px solid var(--acct);border-right:0;padding:0 0 0 8px;white-space:normal}
+}
+.cols{display:grid;gap:28px;grid-template-columns:minmax(0,1fr);margin-top:32px}
+@media(min-width:900px){.cols{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cols ul{padding-left:20px;margin:8px 0}
+.cols li{margin-bottom:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:8px;vertical-align:-1px}
+.kill{margin-top:28px;padding:16px 20px;background:var(--tint);border-radius:12px}
+.kill ul{margin:6px 0 0;padding-left:20px}
+.code{margin:18px 0 26px}
+.chead{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;color:var(--mut);margin-bottom:6px}
+button.copy{font:600 14px Inter,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;flex:none}
+button.copy:hover{border-color:var(--acc)}
+button.copy:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+pre{background:var(--code);color:var(--codeink);padding:16px;border-radius:10px;margin:0;line-height:1.5;border:1px solid var(--line)}
+.api{display:grid;gap:8px 32px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1100px){.api{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.api ul{padding-left:20px}.api li{margin-bottom:6px}
+.net td:first-child{white-space:nowrap;font-weight:600}
+.traps{display:grid;gap:18px 32px;grid-template-columns:minmax(0,1fr);margin:20px 0 0;padding:0;list-style:none}
+@media(min-width:900px){.traps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.traps li{padding-left:16px;border-left:2px solid var(--line)}
+.traps b{display:block}
+.vrows{margin-top:20px}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+@media(min-width:760px){.vrow{grid-template-columns:90px minmax(0,1fr) minmax(0,2fr);gap:18px;align-items:center}}
+.vt{font-weight:600;font-family:"Inter Tight",Inter,sans-serif;font-size:18px}
+.vbar{position:relative;height:12px;background:var(--line);border-radius:6px}
+.vbar i{position:absolute;top:0;bottom:0;background:var(--acc);border-radius:6px}
+.vrow p{margin:0}
+.check{padding-left:20px}.check li{margin-bottom:8px}
+footer{font-size:14px;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero" id="ozet">
+<div class="in">
+<div class="hgrid">
+<div>
+<p class="meta">Monad Blitz Kayseri · 19 Aralık 2026 · 3 kişi · 4 saat · teslim 16:30'da donar</p>
+<h1>İmece: tanıdıkların bilgisayarlarında teminatlı model eğitimi</h1>
+<p class="lead">İş veren ödülü ve kendi teminatını kontrata kilitler; worker'lar teminat yatırıp küçük bir dil modelini turlar halinde eğitir. Her turun model hash'i, loss'u ve kabul/ret kararı Monad'a yazılır. Hileli güncelleme gönderenin teminatı yakılır; iş veren kaçarsa kalan ödül ve teminatı worker'lara geçer.</p>
+</div>
+<div class="now">
+<h3>Şimdi ne yapıyoruz</h3>
+<p>İlk 20 dakikada herkes kurulumu yapar ve <a href="#arayuz">arayüz sözleşmesini</a> aynen kabul eder. Sonra üç paralel hat: A kontrat ve zincir, B model ve düğümler, C blob deposu, dashboard ve video.</p>
+<ul class="miles">
+<li><b>T+1:15</b> Kontrat testnette, adres ve ABI paylaşıldı</li>
+<li><b>T+2:30</b> Zincirde uçtan uca bir tur</li>
+<li><b>T+3:15</b> Özellik dondurma, sadece hata ve video</li>
+<li><b>16:15</b> Teslim (16:30'da donar)</li>
+</ul>
+<p class="note" style="color:#cfc6ff;margin-top:12px">T+ süreleri başlangıçtan sayılır; 4 saatiniz 16:30'da bitiyorsa T+0 = 12:30.</p>
+</div>
+</div>
+
+<figure class="arch">
+<div class="archw">
+<svg viewBox="0 0 840 368" role="img" aria-label="İş veren düğümü ve worker'lar Imece kontratına teminat ve sonuç yazar; ağırlık dosyaları zincir dışındaki blob deposunda, hash'leri zincirde durur; hileci worker'ın teminatı yakılır.">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker>
+<marker id="arx" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#ff7fb0"/></marker>
+</defs>
+<g fill="none" stroke="currentColor" stroke-width="1.5">
+<rect x="1" y="40" width="198" height="190" rx="12"/>
+<rect x="641" y="40" width="198" height="190" rx="12"/>
+<rect x="1" y="300" width="838" height="66" rx="12" stroke-dasharray="6 5"/>
+</g>
+<rect x="330" y="20" width="180" height="230" rx="14" fill="#836EF9"/>
+<g font-family="Inter, system-ui, sans-serif" font-size="14" fill="currentColor">
+<text x="20" y="70" font-size="17" font-weight="700">İş veren düğümü</text>
+<text x="20" y="91" opacity=".75">dizüstü A</text>
+<text x="20" y="126">validator.py</text>
+<text x="20" y="148">doğrulama + FedAvg</text>
+<text x="20" y="170">blob deposu</text>
+<text x="20" y="192">dashboard</text>
+<text x="660" y="70" font-size="17" font-weight="700">Worker'lar</text>
+<text x="660" y="91" opacity=".75">tanıdık bilgisayarlar</text>
+<text x="660" y="126">W1 · dizüstü B</text>
+<text x="660" y="148">W2 · dizüstü C</text>
+<text x="660" y="170" fill="#ff7fb0">Hileci · dizüstü C</text>
+<text x="660" y="192" fill="#ff7fb0">teminatı yakılır</text>
+<text x="420" y="327" text-anchor="middle" font-weight="700">Blob deposu (zincir dışı)</text>
+<text x="420" y="350" text-anchor="middle" opacity=".8">ağırlık dosyaları sha256 ile adreslenir, hash'leri zincirde durur</text>
+</g>
+<g font-family="Inter, system-ui, sans-serif" font-size="14" fill="#fff">
+<text x="348" y="50" font-size="17" font-weight="700">Imece kontratı</text>
+<text x="348" y="71" opacity=".85">Monad testnet</text>
+<text x="348" y="106">ödül emaneti</text>
+<text x="348" y="128">iş veren teminatı</text>
+<text x="348" y="150">worker teminatları</text>
+<text x="348" y="172">tur durumu</text>
+<text x="348" y="194">model hash zinciri</text>
+<text x="348" y="232" font-size="13" opacity=".85">~0,6 sn finalite</text>
+</g>
+<g stroke="currentColor" stroke-width="1.5" fill="none">
+<line x1="200" y1="110" x2="327" y2="110" marker-end="url(#ar)"/>
+<line x1="330" y1="168" x2="203" y2="168" marker-end="url(#ar)"/>
+<line x1="640" y1="110" x2="513" y2="110" marker-end="url(#ar)"/>
+<line x1="510" y1="150" x2="637" y2="150" marker-end="url(#ar)"/>
+<line x1="100" y1="232" x2="100" y2="297" stroke-dasharray="5 4" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<line x1="740" y1="232" x2="740" y2="297" stroke-dasharray="5 4" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<line x1="420" y1="252" x2="420" y2="298" stroke-dasharray="2 4"/>
+</g>
+<line x1="510" y1="196" x2="637" y2="196" stroke="#ff7fb0" stroke-width="1.5" marker-end="url(#arx)"/>
+<g font-family="Inter, system-ui, sans-serif" font-size="13" fill="currentColor">
+<text x="265" y="101" text-anchor="middle">iş aç · tur kapat</text>
+<text x="265" y="160" text-anchor="middle">gönderimleri okur</text>
+<text x="575" y="86" text-anchor="middle">teminat,</text>
+<text x="575" y="101" text-anchor="middle">hash + loss</text>
+<text x="575" y="142" text-anchor="middle">ödül</text>
+<text x="575" y="188" text-anchor="middle" fill="#ff7fb0">slash</text>
+<text x="110" y="270">indir · yükle</text>
+<text x="730" y="270" text-anchor="end">indir · yükle</text>
+<text x="430" y="282">hash = sha256(dosya)</text>
+</g>
+</svg>
+</div>
+<figcaption>Kontrol düzlemi zincirde (düz oklar), ağırlıklar zincir dışında (kesikli). Zincirdeki hash, indirilen her dosyanın değiştirilmediğini kanıtlar.</figcaption>
+</figure>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Bölümler">
+<a href="#puan">Puanlama</a><a href="#tur">Tur akışı</a><a href="#guven">Güven modeli</a><a href="#plan">Zaman planı</a><a href="#arayuz">Arayüz</a><a href="#kurulum">Kurulum</a><a href="#monad">Monad notları</a><a href="#kesme">Kesme listesi</a><a href="#video">Video</a><a href="#teslim">Teslim</a>
+</nav>
+
+<section class="band" id="puan">
+<div class="in">
+<h2>Puanın yarıya yakını çalışan demo ve Monad gerekçesinden gelir</h2>
+<p class="gates">Önce üç kapı: kod etkinlikte yazılmış olmalı (commit geçmişine bakılıyor), testnette kodu olan bir kontrat adresi olmalı ve başlıktaki iddia videoda gerçekten çalışmalı. Jürilerin yarısından fazlası "hayır" derse sıralamaya girilmez. Eşitlikte önce çalışan demoya, sonra Monad uyumuna bakılır.</p>
+<div class="score">
+<div class="srow"><div class="sname"><span>%24</span>Çalışan demo</div><div><div class="bar"><i style="width:96%"></i></div><p>8 turluk gerçek koşu: hash'ler zincire düşer, loss iner, hileci yakalanıp zincirde cezalandırılır. Sahte veri yok.</p></div></div>
+<div class="srow"><div class="sname"><span>%20</span>Zincire ihtiyaç, Monad uyumu</div><div><div class="bar"><i style="width:80%"></i></div><p>Zincir burada ödeme rayı değil, hakem: emanet, teminat, ceza, zaman aşımı ve model soy ağacı kodda. Koordinasyon her turda zincirde; 0,3 sn blok ve 0,6 sn finalite eğitimi bekletmez. Ethereum L1'de 12 sn blok ve ~13 dk finaliteyle her tur dakikalarca beklerdi.</p></div></div>
+<div class="srow"><div class="sname"><span>%20</span>Topluluk oyu</div><div><div class="bar"><i style="width:80%"></i></div><p>Yerli isim ve hikâye: imece. Model Türkçe metinle eğitilirse turlar ilerledikçe Türkçe kelimeler belirir; salonda anlatması kolay bir "hileciyi yakaladık" anı var.</p></div></div>
+<div class="srow"><div class="sname"><span>%16</span>Problem ve vaat</div><div><div class="bar"><i style="width:64%"></i></div><p>Kullanıcı: verisi olan ama GPU'su olmayan öğrenci kulübü ya da küçük girişim; karşı tarafta geceleri boşta duran oyun bilgisayarları. Kalıcılık: doğrulanabilir, teminatlı hesaplama pazarı; aynı akış büyük modellerde LoRA farklarıyla çalışır.</p></div></div>
+<div class="srow"><div class="sname"><span>%12</span>Özgünlük</div><div><div class="bar"><i style="width:48%"></i></div><p>İki taraflı teminat, sabit tur bütçesiyle dürüst kalma teşviki ve zincirde model soy ağacı. Gensyn, Prime Intellect ve Bittensor büyük ağlar kuruyor; İmece tanıdık çevresi ölçeğinde, dakikalar içinde kurulan minimal bir protokol.</p></div></div>
+<div class="srow"><div class="sname"><span>%8</span>Sunum</div><div><div class="bar"><i style="width:32%"></i></div><p>Videoda eksikleri açıkça söyleyin: doğrulayıcı şimdilik iş verenin kendisi.</p></div></div>
+</div>
+</div>
+</section>
+
+<section class="band tint" id="tur">
+<div class="in">
+<h2>Bir tur dört adımdır ve her adım zincirde iz bırakır</h2>
+<ol class="steps">
+<li><h3>Başlangıç modeli</h3>Doğrulayıcı global modelin sha256'sını zincire yazar (ilk turda <code>startJob</code>, sonra her <code>finalizeRound</code>). Dosya blob deposundadır.</li>
+<li><h3>Yerel eğitim</h3>Her worker global modeli indirir, hash'ini zincirdekiyle karşılaştırır, kendi veri parçasında K adım eğitir, sonucu yükler ve <code>submitUpdate(tur, hash, loss)</code> gönderir.</li>
+<li><h3>Doğrulama</h3>Doğrulayıcı her güncellemenin hash'ini kontrol eder, yalnızca kendisinde duran doğrulama setinde loss ölçer. Loss patlarsa (gürültü) ya da ağırlık neredeyse değişmemişse (tembellik) ret; kabul edilenlerin ortalaması alınır (FedAvg).</li>
+<li><h3>Kapanış</h3><code>finalizeRound(kabul, ret, yeniHash, valLoss, örnekMetin)</code>: kontrat tur bütçesini kabul edilenlere böler, reddedilenlerin teminatını yakar ve sonraki turu açar.</li>
+</ol>
+<div class="two">
+<div>
+<h3>Model ve veri</h3>
+<ul>
+<li>Karakter düzeyinde mini GPT: 2–4 katman, 96–128 boyut, ~0,3–0,8 M parametre, birkaç MB. CPU'da tur başına 10–20 sn olacak şekilde adım sayısını ayarlayın; 8 tur ≈ 4–5 dk.</li>
+<li>Veri: tiny-shakespeare garanti seçenek. Türkçe Vikipedi'den birkaç makale (Kayseri, Erciyes, Mimar Sinan) salonda daha çok ilgi çeker; CC BY-SA olduğu için README'de kaynak verin.</li>
+<li>Metnin son %10'u doğrulama seti: yalnızca dizüstü A'da durur, repoya girmez; hash'i <code>valSetCommit</code> olarak zincire yazılır.</li>
+</ul>
+</div>
+<div>
+<h3>Teknik kararlar</h3>
+<ul>
+<li>Yöntem FedAvg/DiLoCo ailesinden: worker'lar her turda yüzlerce adımı yerelde atar, yalnızca ağırlıklar paylaşılır. İnternet üzerinden dağıtık eğitimin bant genişliği sorununu bu çözer.</li>
+<li>Serileştirme safetensors: aynı ağırlık, aynı bayt, aynı hash. Weight tying kullanmayın; safetensors paylaşılan tensörü kaydetmez.</li>
+<li>Başlangıç kabul eşiği: <code>val(güncelleme) ≤ val(global) + 0,3</code>, en büyük ağırlık farkı &gt; 1e-6, NaN yok. Hileci modu ağırlıklara N(0; 0,3) gürültü ekler.</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="guven">
+<div class="in">
+<h2>Kim hile yaparsa ne kaybeder</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Saldırı</th><th>Önlem</th><th>Prototipte</th></tr></thead>
+<tbody>
+<tr><td>Worker gürültü ya da çöp ağırlık gönderir</td><td>Doğrulama setinde loss eşiği: ret ve teminat yakılır</td><td class="y">Var, demonun ana anı</td></tr>
+<tr><td>Tembel worker eğitmeden geri yollar</td><td>Global hash'in aynısını kontrat reddeder; neredeyse aynısını ağırlık farkı kontrolü yakalar</td><td class="y">Var</td></tr>
+<tr><td>Worker başkasının güncellemesini kopyalar</td><td>Aynı hash bir turda ikinci kez kabul edilmez; değiştirilmiş kopya için commit-reveal</td><td class="m">Kısmen</td></tr>
+<tr><td>Blob deposu dosyayı değiştirir</td><td>Herkes indirdiği dosyanın sha256'sını zincirdeki hash'le karşılaştırır</td><td class="y">Var</td></tr>
+<tr><td>İş veren ödemeden kaçar</td><td>Ödül baştan emanette; tur süresi + 60 sn geçince herkes <code>claimTimeout</code> çağırır, kalan ödül ve iş veren teminatı worker'lara bölünür</td><td class="y">Var</td></tr>
+<tr><td>İş veren dürüst güncellemeyi reddedip para saklar</td><td>Tur bütçesi sabit: kabul edilenlere bölünür, kimse kabul edilmezse yakılır. Kesilen teminat da yakılır, iş verene gitmez</td><td class="y">Var (tasarım gereği)</td></tr>
+<tr><td>Doğrulayıcı reddettiği güncellemeyi gizlice kullanır</td><td>Yeni global, kabul edilenlerin ortalaması: herkes yeniden hesaplayıp hash'i karşılaştırabilir</td><td class="m">Ekstra (<code>audit.py</code>)</td></tr>
+<tr><td>İş veren sahte bir worker'la (sybil) anlaşır</td><td>Doğrulama seti baştan taahhüt edilir, sonda açıklanır; sonraki adım çok doğrulayıcılı komite</td><td class="r">Yol haritası, videoda söyleyin</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band tint" id="plan">
+<div class="in">
+<h2>Dört saat, üç paralel hat, dört dönüm noktası</h2>
+<div class="gantt">
+<div class="grow"><div class="who">Dönüm noktaları</div><div class="axis">
+<span class="flag f1" style="left:31.25%"><b>T+1:15</b> Kontrat testnette</span>
+<span class="flag f2" style="left:62.5%"><b>T+2:30</b> Uçtan uca tur</span>
+<span class="flag f1" style="left:81.25%"><b>T+3:15</b> Dondurma</span>
+<span class="flag f2 fend" style="left:100%"><b>T+4:00</b> Teslim</span>
+</div></div>
+<div class="grow"><div class="who">Herkes</div><div class="trk">
+<i class="mk" style="left:31.25%"></i><i class="mk" style="left:62.5%"></i><i class="mk" style="left:81.25%"></i>
+<div class="blk all" style="left:0%;width:8.333%"><span class="t">T+0:00–0:20</span>Kurulum</div>
+<div class="blk all" style="left:81.25%;width:18.75%"><span class="t">T+3:15–4:00</span>Video ve teslim</div>
+</div></div>
+<div class="grow"><div class="who">A · Kontrat</div><div class="trk">
+<i class="mk" style="left:31.25%"></i><i class="mk" style="left:62.5%"></i><i class="mk" style="left:81.25%"></i>
+<div class="blk a" style="left:8.333%;width:22.917%"><span class="t">T+0:20–1:15</span>Imece.sol ve forge test</div>
+<div class="blk a" style="left:31.25%;width:18.75%"><span class="t">T+1:15–2:00</span>Deploy v1, chain.py, scriptler</div>
+<div class="blk a" style="left:50%;width:12.5%"><span class="t">T+2:00–2:30</span>Timeout, v2, verify</div>
+<div class="blk a" style="left:62.5%;width:18.75%"><span class="t">T+2:30–3:15</span>Uçtan uca test, README</div>
+</div></div>
+<div class="grow"><div class="who">B · Model</div><div class="trk">
+<i class="mk" style="left:31.25%"></i><i class="mk" style="left:62.5%"></i><i class="mk" style="left:81.25%"></i>
+<div class="blk b" style="left:8.333%;width:25%"><span class="t">T+0:20–1:20</span>Mini GPT, FedAvg, zincirsiz simülasyon</div>
+<div class="blk b" style="left:33.333%;width:29.167%"><span class="t">T+1:20–2:30</span>worker.py ve validator.py, entegrasyon</div>
+<div class="blk b" style="left:62.5%;width:18.75%"><span class="t">T+2:30–3:15</span>Hileci modu, eşikler, çok makine</div>
+</div></div>
+<div class="grow"><div class="who">C · Arayüz</div><div class="trk">
+<i class="mk" style="left:31.25%"></i><i class="mk" style="left:62.5%"></i><i class="mk" style="left:81.25%"></i>
+<div class="blk c" style="left:8.333%;width:8.333%"><span class="t">T+0:20–0:40</span>Blob deposu</div>
+<div class="blk c" style="left:16.667%;width:20.833%"><span class="t">T+0:40–1:30</span>Dashboard, sahte veriyle</div>
+<div class="blk c" style="left:37.5%;width:25%"><span class="t">T+1:30–2:30</span>Dashboard kontrata bağlanır (viem)</div>
+<div class="blk c" style="left:62.5%;width:18.75%"><span class="t">T+2:30–3:15</span>Slash görseli, demo provası</div>
+</div></div>
+<div class="grow tickrow"><div></div><div class="ticks"><span style="left:0%">T+0</span><span style="left:25%">1 sa</span><span style="left:50%">2 sa</span><span style="left:75%">3 sa</span><span style="left:100%">4 sa</span></div></div>
+</div>
+
+<div class="cols">
+<div>
+<h3><i class="sw a"></i>A · Kontrat ve zincir</h3>
+<ul>
+<li><code>Imece.sol</code> ve <code>forge test</code>: mutlu yol, slash, timeout, withdraw</li>
+<li>T+1:15'te testnette v1; adres ve ABI <code>shared/</code> altında</li>
+<li><code>node/chain.py</code> (web3.py v7), <code>create_job.py</code>, <code>join_job.py</code></li>
+<li>MonadVision'da doğrulanmış v2 ve README</li>
+</ul>
+</div>
+<div>
+<h3><i class="sw b"></i>B · Model ve düğümler</h3>
+<ul>
+<li><code>model.py</code>, <code>train.py</code>, <code>aggregate.py</code></li>
+<li>Zincirsiz simülasyon: 3 worker + 1 hileci; val loss düşüyor, hileci reddediliyor</li>
+<li><code>worker.py [--cheat]</code> ve <code>validator.py</code>, <code>chain.py</code> ile <code>blob.py</code> üzerinden</li>
+<li>Telefon hotspot'unda üç makineli koşu</li>
+</ul>
+</div>
+<div>
+<h3><i class="sw c"></i>C · Blob, dashboard, video</h3>
+<ul>
+<li><code>blobstore.py</code> (FastAPI) ve <code>blob.py</code> istemcisi; tek makine için <code>file://</code> yedeği</li>
+<li><code>web/</code>: iş kartı, emanet, worker tablosu, turlar ve örnek metin, loss grafiği</li>
+<li>viem ile 2 sn'de bir okuma; biten turlar değişmez, önbelleğe alın</li>
+<li>Demo provası, video kurgusu, teslim formu</li>
+</ul>
+</div>
+</div>
+
+<div class="kill">
+<b>Dönüm noktası kaçarsa</b>
+<ul>
+<li>T+1:15'te kontrat testnette değilse: derlenen kısmı deploy edin, sadece mutlu yolla devam.</li>
+<li>T+2:45'te zincirde uçtan uca tur yoksa: <a href="#kesme">kesme listesine</a> geçin.</li>
+<li>T+3:15'ten sonra yeni özellik yok; sadece hata düzeltme ve video.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="band" id="arayuz">
+<div class="in">
+<h2>İlk 20 dakikada bu sözleşmeyi kabul edin, sonra kimse kimseyi beklemez</h2>
+<p class="note">Güncelleme: kod yazıldı ve yerelde prova edildi. Arayüzün son hali repodaki <code>contracts/src/Imece.sol</code>; eklenenler <code>finalModelHash</code>, <code>reportProgress</code>, <code>revealValSet</code>; kabul toleransı 0,3.</p>
+<div class="api">
+<div>
+<div class="code">
+<div class="chead"><span>contracts/src/IImece.sol</span><button class="copy" type="button" data-for="c-sol">Kopyala</button></div>
+<pre id="c-sol">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+interface IImece {
+    enum JobStatus { Open, Running, Finished, Abandoned }
+    enum WorkerStatus { None, Active, Slashed }
+    enum SubStatus { None, Submitted, Accepted, Rejected }
+
+    struct Job {
+        address requester;
+        uint128 roundBudget;    // her tur kabul edilenlere bölünen ödül (wei)
+        uint128 workerStake;    // worker teminatı (wei)
+        uint128 requesterBond;  // iş veren teminatı (wei)
+        uint32  numRounds;
+        uint32  currentRound;   // 0 = başlamadı
+        uint32  roundDuration;  // saniye
+        uint64  roundDeadline;  // unix zamanı
+        JobStatus status;
+        bytes32 datasetHash;    // eğitim verisinin sha256'sı
+        bytes32 valSetCommit;   // keccak256(valSetHash, salt)
+        string  name;
+    }
+
+    struct Worker {
+        WorkerStatus status;
+        uint32  accepted;
+        uint32  rejected;
+        uint128 earned;
+    }
+
+    struct Submission {
+        bytes32 updateHash;     // sha256(güncelleme.safetensors)
+        uint32  trainLoss;      // loss × 1000
+        SubStatus status;
+    }
+
+    struct Round {
+        bytes32 globalHash;     // turun başlangıç modeli
+        uint32  valLoss;        // tur sonu doğrulama loss'u × 1000
+        bool    finalized;
+        string  sample;         // modelin ürettiği örnek metin (≤ 120 bayt)
+    }
+
+    event JobCreated(uint256 indexed jobId, address indexed requester, uint256 escrow);
+    event WorkerJoined(uint256 indexed jobId, address indexed worker);
+    event RoundStarted(uint256 indexed jobId, uint32 round, bytes32 globalHash, uint64 deadline);
+    event UpdateSubmitted(uint256 indexed jobId, uint32 round, address indexed worker,
+                          bytes32 updateHash, uint32 trainLoss);
+    event RoundFinalized(uint256 indexed jobId, uint32 round, uint32 valLoss,
+                         uint256 accepted, uint256 rejected);
+    event Slashed(uint256 indexed jobId, address indexed worker, uint256 amount);
+    event JobClosed(uint256 indexed jobId, JobStatus status);
+
+    // msg.value == roundBudget * numRounds + requesterBond
+    function createJob(string calldata name, bytes32 datasetHash, bytes32 valSetCommit,
+        uint32 numRounds, uint32 roundDuration, uint128 roundBudget,
+        uint128 workerStake, uint128 requesterBond) external payable returns (uint256 jobId);
+    function joinJob(uint256 jobId) external payable;                      // msg.value == workerStake
+    function startJob(uint256 jobId, bytes32 initialGlobalHash) external;  // sadece iş veren
+    function submitUpdate(uint256 jobId, uint32 round, bytes32 updateHash, uint32 trainLoss) external;
+    function finalizeRound(uint256 jobId, uint32 round, address[] calldata accepted,
+        address[] calldata rejected, bytes32 nextGlobalHash, uint32 valLoss,
+        string calldata sample) external;                                  // sadece iş veren
+    function claimTimeout(uint256 jobId) external;  // herkes; roundDeadline + 60 sn geçtiyse
+    function withdraw() external;                   // pull-payment
+
+    function getJob(uint256 jobId) external view returns (Job memory);
+    function getWorkers(uint256 jobId) external view returns (address[] memory, Worker[] memory);
+    function getRounds(uint256 jobId) external view returns (Round[] memory);  // [0] = tur 1
+    function getSubmissions(uint256 jobId, uint32 round)
+        external view returns (address[] memory, Submission[] memory);
+    function balances(address account) external view returns (uint256);
+    function jobCount() external view returns (uint256);
+}</pre>
+</div>
+</div>
+<div>
+<h3>Kontrat kuralları (A)</h3>
+<ul>
+<li><code>createJob</code>: <code>msg.value</code> tam eşit; durum Open.</li>
+<li><code>joinJob</code>: sadece Open; tam teminat; adres başına bir kez; en fazla 16 worker.</li>
+<li><code>startJob</code>: sadece iş veren, en az 1 worker; tur 1 açılır, deadline = şimdi + <code>roundDuration</code>.</li>
+<li><code>submitUpdate</code>: Running; <code>round == currentRound</code>; deadline geçmemiş; worker Active; bu turda ilk gönderimi; hash, global hash'e eşit değil ve bu turda kullanılmamış.</li>
+<li><code>finalizeRound</code>: listelerdeki herkes bu turda Submitted; pay = <code>roundBudget / kabulSayısı</code>, kabul yoksa bütçe yakılır; reddedilen Slashed olur, teminatı yakılır. Son turdaysa Active teminatlar ve iş veren teminatı <code>balances</code>'a, durum Finished; değilse sonraki tur açılır.</li>
+<li><code>claimTimeout</code>: deadline + 60 sn geçtiyse kalan bütçe ve iş veren teminatı Active worker'lara eşit bölünür, teminatları iade edilir; durum Abandoned.</li>
+<li><code>withdraw</code>: önce bakiyeyi sıfırla, sonra <code>call{value:}</code>. Yakmak = kontratta kilitli bırakıp <code>totalBurned</code>'ü artırmak.</li>
+<li>Ortak sayaç yok: her worker kendi slotuna yazar, paralel yürütmede çakışma çıkmaz.</li>
+</ul>
+<h3>Biçimler</h3>
+<ul>
+<li>Hash: dosya baytlarının sha256'sı, <code>bytes32</code> olarak.</li>
+<li>Loss: <code>uint32</code>, loss × 1000 (2,345 → 2345).</li>
+<li>Testnet tutarları küçük: tur bütçesi 0,05 MON × 8 tur, worker teminatı 0,1 MON, iş veren teminatı 0,2 MON; toplam emanet 0,6 MON.</li>
+</ul>
+</div>
+</div>
+
+<div class="two">
+<div class="code">
+<div class="chead"><span>Python ve dashboard API'si (A yazar, B ve C kullanır)</span><button class="copy" type="button" data-for="c-py">Kopyala</button></div>
+<pre id="c-py"># node/chain.py — web3.py v7
+get_job(job_id) -&gt; dict
+get_workers(job_id) -&gt; list[dict]          # addr, status, accepted, rejected, earned
+get_rounds(job_id) -&gt; list[dict]           # globalHash, valLoss, finalized, sample
+get_submissions(job_id, r) -&gt; list[dict]   # addr, updateHash, trainLoss, status
+create_job(name, dataset_h, val_commit, rounds, duration, budget, stake, bond) -&gt; int
+join_job(job_id); start_job(job_id, h)
+submit_update(job_id, r, h, train_loss)
+finalize_round(job_id, r, accepted, rejected, next_h, val_loss, sample)
+
+def send(fn, value=0):
+    tx = fn.build_transaction({"from": acct.address, "value": value,
+                               "nonce": w3.eth.get_transaction_count(acct.address)})
+    signed = acct.sign_transaction(tx)
+    t0 = time.time()
+    h = w3.eth.send_raw_transaction(signed.raw_transaction)
+    r = w3.eth.wait_for_transaction_receipt(h, poll_latency=0.1)
+    print(f"✓ {fn.fn_name} {time.time() - t0:.2f} sn · blok {r.blockNumber}")
+    return r
+
+# node/blob.py — içerik adresli depo (C yazar)
+put(data: bytes) -&gt; str   # sha256 hex döner;  PUT {BLOB_URL}/blob
+get(h: str) -&gt; bytes      # GET {BLOB_URL}/blob/{h}; sha256 tutmazsa hata
+
+// web/src/chain.ts — viem ≥ 2.40
+import { createPublicClient, http } from 'viem'
+import { monadTestnet } from 'viem/chains'
+const client = createPublicClient({ chain: monadTestnet, transport: http() })
+const job = await client.readContract({ address: CONTRACT, abi,
+  functionName: 'getJob', args: [JOB_ID] })</pre>
+</div>
+<div class="code">
+<div class="chead"><span>Repo yapısı</span><button class="copy" type="button" data-for="c-tree">Kopyala</button></div>
+<pre id="c-tree">imece/
+├─ contracts/   Foundry: src/Imece.sol, test/Imece.t.sol
+├─ node/        model.py train.py aggregate.py chain.py blob.py
+│               blobstore.py worker.py validator.py create_job.py
+├─ web/         Vite + React + viem dashboard
+├─ shared/      abi.json, deployment.json (adres, jobId)
+├─ data/        train.txt (val.txt repoya girmez)
+├─ .env.example
+└─ README.md</pre>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band tint" id="kurulum">
+<div class="in">
+<h2>Kurulum: ilk 20 dakikanın komutları</h2>
+<div class="two">
+<div>
+<div class="code">
+<div class="chead"><span>Foundry (forge ≥ 1.8.0) ve kontrat klasörü</span><button class="copy" type="button" data-for="c-f">Kopyala</button></div>
+<pre id="c-f">curl -L https://foundry.paradigm.xyz | bash &amp;&amp; foundryup
+forge init contracts --no-git</pre>
+</div>
+<div class="code">
+<div class="chead"><span>Test cüzdanları: requester, worker1, worker2, cheater</span><button class="copy" type="button" data-for="c-w">Kopyala</button></div>
+<pre id="c-w">cast wallet new        # 4 kez; gerçek cüzdan kullanmayın
+# blitz.devnads.com ya da faucet.monad.xyz'den fonlayın, sonra dağıtın:
+cast send &lt;ADRES&gt; --value 0.5ether --rpc-url https://testnet-rpc.monad.xyz --private-key $PRIVATE_KEY</pre>
+</div>
+<div class="code">
+<div class="chead"><span>Python (macOS'ta torch için sadece <code>pip install torch</code>)</span><button class="copy" type="button" data-for="c-p">Kopyala</button></div>
+<pre id="c-p">python3 -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install safetensors web3 fastapi uvicorn requests python-dotenv</pre>
+</div>
+<div class="code">
+<div class="chead"><span>Dashboard</span><button class="copy" type="button" data-for="c-n">Kopyala</button></div>
+<pre id="c-n">npm create vite@latest web -- --template react-ts
+cd web &amp;&amp; npm i viem recharts</pre>
+</div>
+</div>
+<div>
+<div class="code">
+<div class="chead"><span>Deploy, doğrulama, ABI</span><button class="copy" type="button" data-for="c-d">Kopyala</button></div>
+<pre id="c-d">cd contracts
+forge create src/Imece.sol:Imece --rpc-url https://testnet-rpc.monad.xyz \
+  --private-key $PRIVATE_KEY --broadcast
+forge verify-contract &lt;ADRES&gt; src/Imece.sol:Imece --chain 10143 \
+  --verifier sourcify --verifier-url https://sourcify-api-monad.blockvision.org/
+python3 -c "import json;print(json.dumps(json.load(open('out/Imece.sol/Imece.json'))['abi']))" &gt; ../shared/abi.json</pre>
+</div>
+<div class="code">
+<div class="chead"><span>.env.example (gerçek .env repoya girmez)</span><button class="copy" type="button" data-for="c-e">Kopyala</button></div>
+<pre id="c-e">RPC_URL=https://testnet-rpc.monad.xyz
+CHAIN_ID=10143
+PRIVATE_KEY=0x...                     # her makinede kendi test anahtarı
+CONTRACT=0x...
+JOB_ID=1
+BLOB_URL=http://192.168.43.10:8000    # A'nın hotspot IP'si; tek makinede file://./blobs</pre>
+</div>
+<p>Salon Wi-Fi'ı cihazları birbirinden izole edebilir: telefon hotspot'u açın, üç dizüstü ona bağlansın. A'nın IP'sini <code>ip -4 addr</code> ile bulun; B ve C'de <code>curl http://&lt;A-ip&gt;:8000/docs</code> çalışmalı. PyTorch indirmesini ilk dakikada başlatın.</p>
+</div>
+</div>
+<div class="scroll">
+<table class="net">
+<thead><tr><th>Monad testnet</th><th>Değer</th></tr></thead>
+<tbody>
+<tr><td>Chain ID</td><td><code>10143</code> (MON)</td></tr>
+<tr><td>RPC</td><td><code>https://testnet-rpc.monad.xyz</code> · yedek <code>https://rpc-testnet.monadinfra.com</code>, <code>https://rpc.ankr.com/monad_testnet</code></td></tr>
+<tr><td>WebSocket</td><td><code>wss://testnet-rpc.monad.xyz</code></td></tr>
+<tr><td>Explorer</td><td><a href="https://testnet.monadvision.com">testnet.monadvision.com</a> · <a href="https://testnet.monadscan.com">testnet.monadscan.com</a></td></tr>
+<tr><td>Token ve teslim</td><td><a href="https://blitz.devnads.com">blitz.devnads.com</a> · faucet <a href="https://faucet.monad.xyz">faucet.monad.xyz</a></td></tr>
+<tr><td>viem</td><td><code>import { monadTestnet } from 'viem/chains'</code> (viem ≥ 2.40)</td></tr>
+<tr><td>Kodlama asistanı</td><td><a href="https://skills.devnads.com">skills.devnads.com</a>: faucet, deploy ve frontend becerileri</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="monad">
+<div class="in">
+<h2>Testnette sizi yakabilecek sekiz fark</h2>
+<ul class="traps">
+<li><b>Ücret gas limit üzerinden kesilir</b>Elle büyük gas limit vermeyin; tahmin (estimate) kullanın.</li>
+<li><b><code>transfer()</code> ve <code>send()</code> kullanmayın</b>2300 gas soğuk SLOAD'a yetmez; <code>call{value:}</code> ve withdraw deseni.</li>
+<li><b>Log aralığı dar</b>Public RPC'lerde <code>eth_getLogs</code> aralığı sınırlı (ör. 100 blok ≈ 30 sn). Dashboard'ı log taramaya değil, toplu view fonksiyonlarına kurun; canlı akış için WebSocket.</li>
+<li><b>Public RPC saniyede ~20 istek</b>2 sn'den sık okumayın; makineler farklı RPC kullansın.</li>
+<li><b>Blok 0,3 sn, <code>block.timestamp</code> 1 sn çözünürlüklü</b>Süreleri saniyeyle tutun, blok sayısıyla değil.</li>
+<li><b>Bekleyen tx görünmez</b><code>eth_getTransactionByHash</code> bekleyeni döndürmez; receipt bekleyin. <code>eth_sendRawTransactionSync</code> receipt'i tek çağrıda verir.</li>
+<li><b>Her hesapta gas payı bırakın</b>Bakiyeyi aşan harcama bloğa girip yine de revert edebilir; teminat ve gas'ı birlikte fonlayın.</li>
+<li><b>Repo public olacak</b>Anahtarlar <code>.env</code>'de ve <code>.gitignore</code>'da. <code>contracts/</code> içinde ayrı <code>.git</code> kalmasın; yoksa GitHub'da klasör boş görünür.</li>
+</ul>
+</div>
+</section>
+
+<section class="band tint" id="kesme">
+<div class="in">
+<h2>Geride kalırsanız neyi keseceğiniz şimdiden belli</h2>
+<div class="two">
+<div>
+<h3>Kesin, bu sırayla</h3>
+<ol>
+<li><code>claimTimeout</code> demosu. Fonksiyon ve testi kalsın; videoda gösterilmediyse README'de "testli, demoda yok" yazın.</li>
+<li>Üç makine yerine tek makinede üç süreç. Videoda bunu açıkça söyleyin.</li>
+<li>Örnek metin üretimi.</li>
+<li>Loss grafiği yerine tablo.</li>
+</ol>
+</div>
+<div>
+<h3>Önde giderseniz, bu sırayla</h3>
+<ol>
+<li>Zincire canlı ilerleme: worker her 25 adımda <code>reportProgress(adım, loss)</code> yazar, dashboard canlı loss eğrisini doğrudan zincirden çizer. Monad uyumunu en iyi gösteren ekstra.</li>
+<li><code>audit.py</code>: kabul edilen güncellemelerden FedAvg'ı yeniden hesaplar, zincirdeki hash'le karşılaştırır.</li>
+<li>Commit-reveal gönderim, kopyalamaya karşı.</li>
+<li><code>revealValSet</code>: doğrulama seti iş sonunda açıklanır, herkes kararları yeniden üretir.</li>
+<li>Blob deposu yerine IPFS.</li>
+</ol>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="video">
+<div class="in">
+<h2>90 saniyelik video asıl teslimdir</h2>
+<div class="vrows">
+<div class="vrow"><div class="vt">0–10 sn</div><div class="vbar"><i style="left:0%;width:11.111%"></i></div><p>Kanca: "Arkadaşlarımızın bilgisayarlarında bir dil modeli eğitiyoruz; kimse kimseye güvenmiyor." Dashboard açık.</p></div>
+<div class="vrow"><div class="vt">10–25 sn</div><div class="vbar"><i style="left:11.111%;width:16.667%"></i></div><p>İş açılır: ödül ve teminat kilitlenir, üç worker teminatla katılır; tx'ler bir saniyenin altında onaylanır. Kontrat adresi explorer'da görünür.</p></div>
+<div class="vrow"><div class="vt">25–60 sn</div><div class="vbar"><i style="left:27.778%;width:38.889%"></i></div><p>Eğitim: tmux'ta üç makinenin terminali (hostname'ler görünsün) ve dashboard. Hash'ler zincire düşer, loss iner, örnek metin anlamlanır. Hileci gürültü yollar, reddedilir, zincirde slash edilir, satırı kırmızıya döner.</p></div>
+<div class="vrow"><div class="vt">60–75 sn</div><div class="vbar"><i style="left:66.667%;width:16.667%"></i></div><p>Sonuç: dürüst worker'lar <code>withdraw</code> ile ödülünü çeker; tur listesinde model soy ağacı; terminallerde ölçtüğünüz gerçek onay süreleri.</p></div>
+<div class="vrow"><div class="vt">75–90 sn</div><div class="vbar"><i style="left:83.333%;width:16.667%"></i></div><p>Neden Monad ve eksikler: "Doğrulayıcı şimdilik iş verenin kendisi; yalan söylemekten kazancı yok, sıradaki adım çok doğrulayıcılı komite."</p></div>
+</div>
+<ul class="check" style="margin-top:20px">
+<li>Gerçek koşuyu baştan sona kaydedin (8 tur ≈ 4–5 dk), sonra 90 sn'ye kesin; hızlandırdığınız yeri ekranda belirtin.</li>
+<li>Anlatım ya da altyazı İngilizce olsun; jüride Monad ekibi olabilir. Terminal fontunu büyütün.</li>
+<li>En geç T+3:30'da kayda başlayın ve iki tam kayıt alın; ilki genelde bozulur.</li>
+</ul>
+</div>
+</section>
+
+<section class="band tint" id="teslim">
+<div class="in">
+<h2>Teslimden önce son kontrol</h2>
+<ul class="check">
+<li>Repo public, üç kişinin commit'leri görünüyor; README'de "Monad Blitz Kayseri'de 19 Aralık 2026'da yazıldı" ve önceden yapılmış iş varsa beyanı.</li>
+<li>README: kontrat adresi ve MonadVision linki, mimari şeması, çalıştırma komutları, "çalışan / eksik" bölümü.</li>
+<li>Video 90 sn'yi geçmiyor ve kontrat çalışırken görünüyor.</li>
+<li><code>.env</code> ve <code>val.txt</code> repoda değil.</li>
+<li>blitz.devnads.com'a 16:15'te gönderin: 16:30'da donar, gönderim sırası gösterim sırasıdır.</li>
+<li>Salonda oy isteyin: topluluk oyu puanın %20'si.</li>
+</ul>
+</div>
+</section>
+
+<footer class="band">
+<div class="in">Kaynaklar: Monad Blitz Kayseri sunumu (kurallar, puanlama, ağ rakamları) ve docs.monad.xyz (ağ bilgileri, Foundry, Ethereum'dan farklar), 19 Aralık 2026'da okundu.</div>
+</footer>
+
+<script>
+{
+for(const b of document.querySelectorAll('button.copy')){
+  b.addEventListener('click',()=>{
+    const p=document.getElementById(b.dataset.for);
+    const done=t=>{b.textContent=t;setTimeout(()=>{b.textContent='Kopyala'},1600)};
+    try{
+      const w=navigator.clipboard&&navigator.clipboard.writeText(p.textContent);
+      (w||Promise.reject()).then(()=>done('Kopyalandı'),()=>done('Kopyalanamadı'));
+    }catch(e){done('Kopyalanamadı')}
+  });
+}
+}
+</script>
+</body>
+</html>

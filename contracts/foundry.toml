@@ -1,12 +1,15 @@
 [profile.default]
 src = "src"
+test = "test"
 out = "out"
 libs = ["lib"]
-solc_version = "0.8.30"
-evm_version = "prague"   # Monad'ın desteklediği EVM sürümü
+solc_version = "0.8.28"
+evm_version = "cancun"
 optimizer = true
 optimizer_runs = 200
-remappings = ["@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/"]
+remappings = ["forge-std/=lib/forge-std/src/"]
 
+# forge create/verify için: --rpc-url monad
+# (eth_rpc_url'i burada vermiyoruz; verilirse forge test ağa fork atar)
 [rpc_endpoints]
-monad_testnet = "${RPC_URL}"
+monad = "https://testnet-rpc.monad.xyz"

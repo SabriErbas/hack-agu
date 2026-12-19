@@ -1,13 +1,108 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="tr">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Monad Pulse</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İmece · canlı eğitim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0b16;--panel:#16122a;--line:#2a2545;--ink:#f3f1fa;--mut:#a9a3c2;--acc:#836EF9;--hero:#200052;--bad:#ff4f8b;--ok:#7ee0b5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.1}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+a{color:#c9bfff}
+header{background:var(--hero);padding:16px clamp(16px,3vw,32px);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+header h1{font-size:26px}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;background:#ffffff1f}
+.chip.Running{background:var(--acc)}.chip.Finished{background:#1f8a63}.chip.Abandoned{background:var(--bad)}
+.meta{color:#cfc6ff;font-size:13px;margin-left:auto;text-align:right}
+main{padding:clamp(16px,3vw,32px);display:grid;gap:20px;max-width:1400px;margin:0 auto}
+.top{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){.top{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.round h2{font-size:clamp(40px,6vw,64px)}
+.round .sub{color:var(--mut)}
+.prog{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:12px 0 6px}
+.prog i{display:block;height:100%;background:var(--acc);transition:width .4s}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpi{background:var(--panel);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-family:"Inter Tight",Inter,sans-serif;font-size:26px}
+.kpi span{color:var(--mut);font-size:13px}
+.kpi.burn b{color:var(--bad)}
+.grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){.grid{grid-template-columns:minmax(0,8fr) minmax(0,4fr)}}
+section{background:var(--panel);border-radius:14px;padding:16px}
+section h3{margin:0 0 10px;font-size:15px;color:var(--mut);font-weight:600}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:7px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-weight:600;font-size:13px}
+tr.slashed td{color:var(--bad)}
+tr.slashed td:first-child{border-left:3px solid var(--bad)}
+.st{font-weight:600}.st.Accepted{color:var(--ok)}.st.Rejected{color:var(--bad)}.st.Submitted{color:#c9bfff}
+svg{display:block;width:100%;height:220px}
+.rounds{display:grid;gap:8px;max-height:360px;overflow:auto}
+.r{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.r .n{font-family:"Inter Tight",Inter,sans-serif;font-size:22px;color:var(--acc)}
+.r .s{color:var(--ink);font-style:italic;overflow-wrap:anywhere}
+.r .h{color:var(--mut);font-size:13px}
+.feed{display:grid;gap:4px;max-height:360px;overflow:auto;font-size:14px}
+.feed div{padding:4px 0;border-bottom:1px solid var(--line)}
+.feed .bad{color:var(--bad);font-weight:600}.feed .good{color:var(--ok)}
+.feed time{color:var(--mut);font-size:12px;margin-right:8px}
+.err{color:var(--bad)}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>İmece</h1>
+  <span id="jobname" class="mono"></span>
+  <span id="status" class="chip">yükleniyor</span>
+  <div class="meta" id="meta">Monad testnet</div>
+</header>
+<main>
+  <div class="top">
+    <div class="round">
+      <h2 id="round">Tur –</h2>
+      <div class="prog"><i id="prog" style="width:0%"></i></div>
+      <div class="sub" id="roundsub">Zincir okunuyor…</div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b id="k-escrow">–</b><span>emanetteki ödül (MON)</span></div>
+      <div class="kpi"><b id="k-stakes">–</b><span>worker teminatları (MON)</span></div>
+      <div class="kpi"><b id="k-bond">–</b><span>iş veren teminatı (MON)</span></div>
+      <div class="kpi burn"><b id="k-burn">–</b><span>yakılan teminat (MON)</span></div>
+      <div class="kpi"><b id="k-val">–</b><span>son doğrulama loss'u</span></div>
+      <div class="kpi"><b id="k-tx">–</b><span>zincire yazılan protokol işlemi</span></div>
+    </div>
+  </div>
+  <div class="grid">
+    <section>
+      <h3>Worker'lar ve bu turun gönderimleri</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>Worker</th><th>Durum</th><th>Bu tur</th><th>İddia loss</th><th>Kabul/ret</th><th>Kazanç</th><th>Canlı loss</th></tr></thead>
+        <tbody id="workers"></tbody>
+      </table></div>
+    </section>
+    <section>
+      <h3>Doğrulama loss'u (her tur, zincirden)</h3>
+      <svg id="chart" role="img" aria-label="Tur başına doğrulama loss'u"></svg>
+    </section>
+  </div>
+  <div class="grid">
+    <section>
+      <h3>Model soy ağacı: her turun başlangıç modeli ve modelin yazdığı metin</h3>
+      <div class="rounds" id="rounds"></div>
+    </section>
+    <section>
+      <h3>Olay akışı</h3>
+      <div class="feed" id="feed"></div>
+    </section>
+  </div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
 </html>
