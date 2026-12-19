@@ -28,6 +28,11 @@ class ValidatorNode:
         if len(self.val) < 4 * ml.CFG["block"]:
             raise SystemExit("data/val.txt çok kısa")
         self._last = None
+        self._active_cache_key = None
+        self._cached_active = None
+        self._clock_round = None
+        self._clock_offset = 0.0
+        self._rpc_logged = False
 
     def log(self, msg):
         print(f"[doğrulayıcı] {msg}", flush=True)
@@ -37,12 +42,35 @@ class ValidatorNode:
             self.log(msg)
             self._last = msg
 
+    def _finish(self):
+        if not self._rpc_logged:
+            self.ch.log_rpc_summary("doğrulayıcı")
+            self._rpc_logged = True
+        return "done"
+
+    def _past_deadline(self, rnd, deadline):
+        if not self.ch.is_http:
+            return self.ch.now() > deadline
+        if self._clock_round != rnd:
+            chain_now = self.ch.now()
+            self._clock_offset = chain_now - time.time()
+            self._clock_round = rnd
+            return chain_now > deadline
+        if time.time() + self._clock_offset < deadline - 3:
+            return False
+        chain_now = self.ch.now()
+        self._clock_offset = chain_now - time.time()
+        return chain_now > deadline
+
     def tick(self):
         j = self.ch.job(self.job)
         if j["requester"] != self.ch.me:
             raise SystemExit("Bu anahtar bu işin iş vereni değil")
 
         if j["status"] == "Open":
+            self._active_cache_key = None
+            self._cached_active = None
+            self._clock_round = None
             workers = self.ch.workers(self.job)
             if len(workers) < self.min_workers:
                 self.note(f"{len(workers)}/{self.min_workers} worker katıldı, bekleniyor")
@@ -55,22 +83,29 @@ class ValidatorNode:
             return "started"
 
         if j["status"] != "Running":
+            self._active_cache_key = None
+            self._cached_active = None
+            self._clock_round = None
             self.log(f"iş kapandı ({j['status']}); final model {short(j['finalModelHash'])}; "
                      f"{self.ch.tx_count} tx, ortalama onay {self.ch.tx_seconds / max(1, self.ch.tx_count):.2f} sn")
             bal = self.ch.balance()
             if bal:
                 self.log(f"teminat iadesi çekiliyor: {mon(bal)} MON")
                 self.ch.withdraw()
-            return "done"
+            return self._finish()
 
         rnd = j["currentRound"]
         if self.abandon_at and rnd >= self.abandon_at:
             self.log(f"DEMO: iş veren {rnd}. turda kaçıyor. Süre + 60 sn sonra herkes "
                      f"`python node/cli.py claim-timeout` çağırabilir")
-            return "done"
-        active = [w for w in self.ch.workers(self.job) if w["status"] == "Active"]
+            return self._finish()
+        cache_key = (j["status"], rnd)
+        if self._cached_active is None or self._active_cache_key != cache_key:
+            self._cached_active = [w for w in self.ch.workers(self.job) if w["status"] == "Active"]
+            self._active_cache_key = cache_key
+        active = self._cached_active
         subs = [s for s in self.ch.submissions(self.job, rnd) if s["status"] == "Submitted"]
-        if len(subs) < len(active) and self.ch.now() <= j["roundDeadline"]:
+        if len(subs) < len(active) and not self._past_deadline(rnd, j["roundDeadline"]):
             self.note(f"tur {rnd}: {len(subs)}/{len(active)} güncelleme geldi")
             return "waiting"
         return self.finalize(rnd, subs)
@@ -115,24 +150,30 @@ def main():
     ap.add_argument("--min-workers", type=int, default=int(os.environ.get("MIN_WORKERS") or 2))
     ap.add_argument("--tol", type=float, default=ml.TOLERANCE, help="val loss artış toleransı")
     ap.add_argument("--abandon-at", type=int, default=0, help="demo: bu turda kaç (0 = kapalı)")
-    ap.add_argument("--poll", type=float, default=1.0)
+    ap.add_argument("--poll", type=float, default=float(os.environ.get("POLL_SECONDS") or 1.5),
+                    help="zinciri okuma aralığı (sn)")
     a = ap.parse_args()
 
     node = ValidatorNode(Chain(a.key_env), BlobStore(), job_id(a.job), a.min_workers, a.tol, a.abandon_at)
     node.log(f"başladı: iş #{node.job}, en az {a.min_workers} worker, tolerans {a.tol}")
-    while True:
-        try:
-            state = node.tick()
-        except KeyboardInterrupt:
-            raise
-        except Exception as e:  # ağ/RPC hatasında karar verme, tekrar dene
-            node.log(f"hata: {e}; 3 sn sonra tekrar")
-            state = "error"
-            time.sleep(3)
-        if state == "done":
-            break
-        if state == "waiting":
-            time.sleep(a.poll)
+    try:
+        while True:
+            try:
+                state = node.tick()
+            except KeyboardInterrupt:
+                raise
+            except Exception as e:  # ağ/RPC hatasında karar verme, tekrar dene
+                node.log(f"hata: {e}; 3 sn sonra tekrar")
+                state = "error"
+                time.sleep(3)
+            if state == "done":
+                break
+            if state == "waiting":
+                time.sleep(a.poll)
+    finally:
+        if not node._rpc_logged:
+            node.ch.log_rpc_summary("doğrulayıcı")
+            node._rpc_logged = True
 
 
 if __name__ == "__main__":
