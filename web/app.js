@@ -37,11 +37,13 @@ async function loadNames() {
 }
 const nameOf = (addr) => names.find(([a]) => addr.toLowerCase().startsWith(a))?.[1];
 
-let cfg, jobId, contract, explorer, client, read;
+let cfg, jobId, autoLatest, contract, explorer, client, read;
 async function init() {
   cfg = await getJson('/config');
   const abi = await getJson('/abi');
-  jobId = BigInt(q.get('job') || cfg.jobId || 1);
+  const explicit = q.get('job') || (cfg.jobId ? String(cfg.jobId) : '');
+  autoLatest = !explicit;
+  jobId = explicit ? BigInt(explicit) : 1n;
   contract = q.get('contract') || cfg.contract;
   explorer = String(cfg.explorer || '').replace(/\/$/, '');
   if (!contract) throw new Error('Kontrat adresi yok: .env CONTRACT ya da shared/deployment.json');
@@ -223,6 +225,15 @@ async function tick() {
   busy = true;
   try {
     if (!ready) { await init(); ready = true; }
+    if (autoLatest && (!prev || prev.status === 'Finished' || prev.status === 'Abandoned')) {
+      const n = BigInt(await read('jobCount'));
+      if (n > 0n && n !== jobId) {
+        jobId = n;
+        prev = null;
+        feed.length = 0;
+        checkedRounds.clear();
+      }
+    }
     const s = await load();
     diff(prev, s);
     render(s);

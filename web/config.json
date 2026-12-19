@@ -2,6 +2,6 @@
   "rpc": "https://rpc.ankr.com/monad_testnet",
   "chainId": 10143,
   "contract": "0xAf04982694a877107E07FF7b3FE89A1FD5bE7115",
-  "jobId": 1,
+  "jobId": 0,
   "explorer": "https://testnet.monadvision.com"
 }
