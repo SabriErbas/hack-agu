@@ -1,5 +1,11 @@
 # İmece: güvenmediğin bilgisayarlarla teminatlı model eğitimi
 
+- **Video (90 sn):** [VİDEO LİNKİ]
+- **Canlı dashboard:** https://dgpu-hack-1b82.vercel.app (final koşu: [`?job=4`](https://dgpu-hack-1b82.vercel.app/?job=4&names=0x89fe:Sabri,0x6bdb:%C5%9Eule,0x22D8:Hileci))
+- **Kontrat (Monad testnet):** [`0xAf04982694a877107E07FF7b3FE89A1FD5bE7115`](https://testnet.monadvision.com/address/0xAf04982694a877107E07FF7b3FE89A1FD5bE7115) · ayrıntı: [Deploy edilenler](#deploy-edilenler)
+
+![Final koşu (iş #4): 8 tur, hileci 1. turda slash, val loss 2,34 → 1,75](docs/img/dashboard.png)
+
 İş veren ödülü ve kendi teminatını Monad üzerindeki kontrata kilitler. Tanıdıkların bilgisayarları
 (worker) teminat yatırıp küçük bir dil modelini turlar halinde eğitir. Her turun başlangıç modelinin
 hash'i, gönderilen güncellemelerin hash'i ve loss'u, kabul/ret kararları ve modelin ürettiği örnek
